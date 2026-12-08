@@ -39,6 +39,19 @@
 .coming-tag{align-self:flex-start;font-size:.68rem;font-weight:700;letter-spacing:.14em;color:#6b6c5f;border:1px solid #d6cab4;padding:4px 9px}
 .coming-card h3{color:var(--forest);margin:0}
 .coming-card p{color:var(--muted);margin:0}
+.free{background:#1e2b22;color:#f6efe2}
+.free-grid{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,.8fr);gap:56px;align-items:center}
+.free h2{color:#f8f1e1;font-size:clamp(2rem,3.6vw,3.2rem)}
+.free .eyebrow{color:#d1aa65}
+.free p{color:#d5dbd0;font-size:1.05rem;line-height:1.75}
+.free ul{list-style:none;padding:0;margin:20px 0 28px;display:flex;flex-direction:column;gap:10px}
+.free li{display:flex;gap:10px;color:#f6efe2}
+.free li::before{content:'✓';color:#d9b878;font-weight:700}
+.free .button{background:#d9b878;border-color:#d9b878;color:#1e2b22}
+.free .button:hover{background:#e6c88e}
+.free-note{font-size:.82rem!important;color:#aab3a6!important;margin-top:14px}
+.free-img img{width:100%;max-width:360px;height:auto;display:block;margin:0 auto;box-shadow:0 24px 60px #0007;transform:rotate(2deg)}
+@media(max-width:860px){.free-grid{grid-template-columns:1fr;gap:32px}}
 @media(max-width:860px){.kit-feature{grid-template-columns:1fr;gap:32px}.kit-list,.coming-grid{grid-template-columns:1fr}}
 </style>
 </head>
@@ -55,6 +68,22 @@
 <h1>Handle it yourself, <em>with a clear plan.</em></h1>
 <div class="gold-rule"></div>
 <p class="hero-lead">Plain-language kits for Ontarians who want to represent themselves in Small Claims Court. Step-by-step guidance from a licensed paralegal, with a clear path to professional help if you need it.</p>
+</div></section>
+
+<section class="section free" id="free-checklist"><div class="wrap free-grid">
+<div>
+<p class="eyebrow">FREE CHECKLIST</p>
+<h2>Do you have a case against the dealer?</h2>
+<p>A free one-page checklist for Ontario car buyers. Find out what the dealer had to tell you, what proof to gather, and which deadlines apply to you.</p>
+<ul>
+<li>8 things the dealer had to tell you in writing</li>
+<li>The proof to gather before you do anything else</li>
+<li>Your 90-day, 1-year and 2-year deadlines</li>
+</ul>
+<a class="button" href="https://payhip.com/b/1iBIA" target="_blank" rel="noopener">Download the free checklist</a>
+<p class="free-note">Enter your email and the PDF downloads right away. General legal information, not legal advice. <a href="/privacy-policy.html" style="color:#d9b878">Privacy Policy</a></p>
+</div>
+<div class="free-img"><img src="/images/free-checklist-preview.jpg" width="900" height="1164" alt="Free checklist: Do you have a case against the dealer?"></div>
 </div></section>
 
 <section class="section" id="car-dealer-kit"><div class="wrap kit-feature">
