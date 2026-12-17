@@ -67,7 +67,7 @@
 <p>We use appointment information to respond, arrange service, check identification, handle payment and maintain professional records. Service providers or intended recipients may need relevant information to complete authorized work. Legal and professional duties may require disclosure or retention. For questions about safeguards, retention, access, corrections or consent, contact <a href="mailto:info@accessjusticeparalegal.ca">info@accessjusticeparalegal.ca</a>.</p>
 </div></section></main><footer><div class="wrap foot"><span>© 2026 Access Justice Paralegal Services</span><span>Support · Prepare · Move Forward</span></div></footer>
 <script>(()=>{
-const el=id=>document.getElementById(id),f=el('builder'),q=el('questions'),k=el('kind'),p=el('paper'),printBtn=el('hardcopy');
+const el=id=>document.getElementById(id),f=el('builder'),q=el('questions'),k=el('kind'),p=el('paper');
 const fields=[
 ['Partner’s legal name','Shared address','Date continuous cohabitation began','Basis for common-law status'],
 ['Current marital status and applicable separation, divorce or widowhood dates','Each child’s name, birth date, relationship, study-period address, parenting schedule and percentage of time with you'],
@@ -77,7 +77,7 @@ const fields=[
 ['Consenting parent or guardian’s name, relationship, address and phone','Child’s full name, birth date and birthplace','Accompanying adult’s full name, relationship and phone, or travelling alone','Destination, itinerary and departure and return dates','Accommodation address and local contact information'],
 ['Host’s full name, date of birth, Canadian address and phone','Occupation, Canadian status and required family details including names and birth dates','Visitor’s full name, birth date, address and phone','Relationship and reason for the visit','Arrival, duration, planned departure, accommodation and how expenses will be paid'],
 [],[]];
-function hide(){p.hidden=printBtn.hidden=true;p.replaceChildren()}
+function hide(){p.replaceChildren()}
 function build(){
 hide();q.replaceChildren();f.querySelectorAll('input[type=checkbox]').forEach(c=>c.checked=false);
 const i=k.selectedIndex;
