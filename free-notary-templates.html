@@ -8,7 +8,15 @@
 <title>Free notary templates | Access Justice Niagara</title>
 <link rel="canonical" href="https://www.accessjusticeparalegal.ca/free-notary-templates.html">
 <link rel="stylesheet" href="/styles.css">
-</head>
+<style>
+#paper.invitation{font:16px/1.44 Georgia,serif;color:#17241e}
+#paper.invitation header{position:static;display:block;text-align:right;border-bottom:1px solid #a99666;padding:0 0 12px;background:none;color:inherit}
+#paper.invitation p,#paper.invitation section,#paper.invitation div{font:inherit;color:inherit;margin:0.8em 0;padding:0;orphans:3;widows:3}
+#paper.invitation strong{display:block;break-after:avoid}
+#paper.invitation section{break-after:avoid}
+#questions small{display:block;line-height:1.5}
+@media print{@page{size:letter;margin:18mm 20mm}body.ready #paper.invitation{font:11pt/1.29 Georgia,serif;color:black;padding:0}body.ready #paper.invitation header{padding-bottom:6pt}body.ready #paper.invitation p{margin:7pt 0}body.ready #viewer{position:static!important}body.ready #desk{height:auto!important}}
+</style></head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
 <header class="site-header"><div class="wrap header-inner">
@@ -77,6 +85,86 @@ const fields=[
 ['Consenting parent or guardian’s name, relationship, address and phone','Child’s full name, birth date and birthplace','Accompanying adult’s full name, relationship and phone, or travelling alone','Destination, itinerary and departure and return dates','Accommodation address and local contact information'],
 ['Host’s full name, date of birth, Canadian address and phone','Occupation, Canadian status and required family details including names and birth dates','Visitor’s full name, birth date, address and phone','Relationship and reason for the visit','Arrival, duration, planned departure, accommodation and how expenses will be paid'],
 [],[]];
+
+function invitationFields(){
+q.replaceChildren()
+let section
+const group=name=>{section=document.createElement('fieldset');let title=document.createElement('legend');title.textContent=name;section.append(title);q.append(section)}
+function field(id,name,type='text',hint=''){
+let label=document.createElement('label'),v=document.createElement(Array.isArray(type)?'select':type==='long'?'textarea':'input')
+if(Array.isArray(type)){v.add(new Option('Choose…',''));type.forEach(x=>v.add(new Option(x,x)))}
+else if(type!=='long'){v.type=type;if(type==='date')v.max='9999-12-31'}
+v.id='inv'+id;v.required=!name.includes('optional');v.maxLength=type==='long'?900:180
+if(hint)v.placeholder=hint
+label.append(name,v);section.append(label)
+}
+group('A · Your details in Canada')
+field('date','Letter date','date')
+field('host','Your full legal name')
+field('dob','Your date of birth','date')
+field('home','Full Canadian address, including postal code','long')
+field('tel','Phone number','tel')
+field('email','Email (optional)','email')
+field('job','Occupation or employment situation','text','Carpenter, student or retired')
+field('status','Status in Canada',['Canadian citizen','Permanent resident','Other'])
+field('other','Describe your current status in Canada')
+field('family','Your family in Canada, including your spouse and dependants with names and birth dates','long','Write a complete sentence. If none, say so.')
+group('B · The person you are inviting')
+field('guest','Visitor’s full name as shown on passport')
+field('relation','Their relationship to you','text','sister, father or friend')
+field('born','Visitor’s date of birth','date')
+field('address','Visitor’s full residential address, including country','long')
+field('phone','Visitor’s phone with country code','tel')
+group('C · Plans for the visit')
+field('purpose','What do you plan to do together?','long','For example, we plan to spend Christmas together in Niagara.')
+field('start','Planned arrival in Canada','date')
+field('end','Planned departure from Canada','date')
+field('stay','Where will your visitor stay?',['At my home','Another location'])
+field('place','Accommodation name and full address')
+group('D · Expenses and supporting documents')
+for(let [key,label] of [['trip','Round-trip travel'],['room','Accommodation'],['living','Meals and day-to-day expenses']]){
+field(key,label+' — who will cover this?',['I will','My visitor will','We will share','Other arrangement'])
+field(key+'info','Explain the arrangement in a full sentence','long')
+}
+field('proof','Copy of status document you will enclose',['Canadian passport','Canadian birth certificate','Canadian citizenship certificate','Permanent resident card','Other document','No copy enclosed'])
+field('doc','Name of other document (omit ID numbers)')
+let note=document.createElement('small');note.textContent='IRCC asks for proof of your status. Attach the copy separately. This page does not upload files.';section.append(note)
+field('extra','Other relevant details in full sentences (optional)','long')
+}
+function draftInvitation(){
+let get=id=>el('inv'+id),val=id=>get(id).value.trim(),read=(id,hint)=>val(id)||'['+hint+']'
+function show(id,on){let v=get(id);v.disabled=!on;v.required=on;v.parentElement.hidden=!on}
+show('other',val('status')==='Other');show('place',val('stay')==='Another location');show('doc',val('proof')==='Other document')
+for(let key of ['trip','room','living'])show(key+'info',['Other arrangement','We will share'].includes(val(key)))
+let date=id=>val(id)?new Date(val(id)+'T00:00:00Z').toLocaleDateString('en-CA',{day:'numeric',month:'long',year:'numeric',timeZone:'UTC'}):'[date]'
+let days=(get('end').valueAsNumber-get('start').valueAsNumber)/86400000
+get('end').setCustomValidity(days<0?'Departure cannot be before arrival.':'')
+for(let id of ['born','dob'])get(id).setCustomValidity(val('date')&&val(id)>val('date')?'Birth date must be on or before the letter date.':'')
+let host=read('host','host name'),guest=read('guest','visitor name'),home=read('home','Canadian address'),tel=read('tel','phone'),status=val('status')==='Other'?read('other','status'):read('status','status in Canada').toLowerCase()
+let stay=val('stay')==='At my home'?'with me at '+home:val('stay')==='Another location'?'at '+read('place','address'):'[accommodation]'
+let proof=val('proof')==='Other document'?val('doc'):val('proof')==='No copy enclosed'?'':val('proof')
+let duration=days===0?' for a same-day visit':days>0?' for '+days+(days===1?' night':' nights'):''
+let sentence=s=>/[.!?]$/.test(s)?s:s+'.'
+let add=(s,tag='p')=>{let item=document.createElement(tag);item.textContent=s;p.append(item)}
+add(host+'\n'+home+'\n'+tel+(val('email')?'  ·  '+val('email'):'')+'\n'+date('date'),'header')
+add('Visa Officer\nImmigration, Refugees and Citizenship Canada')
+add('Re: Visitor visa application — invitation for '+guest,'strong')
+add('Dear Visa Officer,')
+add('I am writing to invite my '+read('relation','relationship')+', '+guest+', to visit me in Canada. '+sentence(read('purpose','purpose of the visit')))
+add('I was born on '+date('dob')+' and live at the Canadian address above. My status in Canada is '+status+'. My occupation or employment situation is '+read('job','occupation')+'. '+sentence(read('family','family details')))
+add(guest+' was born on '+date('born')+' and lives at '+read('address','residential address')+'. My visitor can be reached at '+read('phone','visitor phone')+'.')
+add(guest+' plans to arrive in Canada on '+date('start')+' and leave on '+date('end')+'. During this visit, '+guest+' will stay '+stay+duration+'.')
+let arrangements=[]
+for(let [key,cost] of [['trip','round-trip travel'],['room','accommodation'],['living','meals and daily expenses']]){
+let who=val(key)
+arrangements.push(who==='I will'?'I will cover the cost of '+cost+'.':who==='My visitor will'?guest+' will pay for '+cost+'.':who?sentence(read(key+'info',cost+' arrangement')):'['+cost+' arrangements]')
+}
+add(arrangements.join(' '))
+if(val('extra'))add(sentence(val('extra')))
+add((proof?'I enclose a copy of my '+proof+' as evidence of my status in Canada. ':'')+'I confirm that the information in this letter is accurate. Please contact me at '+tel+' if you need further details.','section')
+add('Sincerely,\n\n____________________________\n'+host+(proof?'\n\nEnclosure: Copy of '+proof:''),'div')
+}
+
 function hide(){p.replaceChildren()}
 function build(){
 hide();q.replaceChildren();f.querySelectorAll('input[type=checkbox]').forEach(c=>c.checked=false);
@@ -86,7 +174,7 @@ let list=i<5?['Student’s full legal name','School, academic year and study dat
 if(i===1||i===5)list.splice(1,1);
 for(let name of [...list,'Additional relevant facts (optional)']){
 let l=document.createElement('label'),v=document.createElement(name.length>32?'textarea':'input');l.textContent=name;v.required=!name.endsWith('(optional)');v.maxLength=1800;l.append(v);q.append(l)}
-let box=el('kids');box.replaceChildren();el('family').hidden=![0,1,5].includes(i);
+if(i===6)invitationFields();let box=el('kids');box.replaceChildren();el('family').hidden=![0,1,5].includes(i);
 el('mode').selectedIndex=0;el('modeLabel').hidden=i===5||i===6;
 el('mode').disabled=i===5||i===6;
 if(i===1||i===5)addChild();
@@ -99,8 +187,8 @@ row.innerHTML='<legend></legend><label>Full legal name<input required maxlength=
 row.querySelector('button').onclick=()=>{row.remove();refresh()};el('kids').append(row)
 }
 el('add').onclick=()=>{addChild();refresh();el('kids').lastElementChild.querySelector('input').focus()};
-k.onchange=build;function route(){if(location.hash&&!/^#[0-8]$/.test(location.hash))return;let n=Number(location.hash.slice(1));if(Number.isInteger(n)&&n>=0&&n<9){k.selectedIndex=n;build()}}window.onhashchange=route;f.oninput=refresh;f.onchange=refresh;route();if(!q.children.length)build();
-el('wipe').onclick=()=>{f.reset();build();k.focus()};
+k.onchange=()=>{history.replaceState(null,'','#'+k.selectedIndex);build()};function route(){if(location.hash&&!/^#[0-8]$/.test(location.hash))return;let n=Number(location.hash.slice(1));if(Number.isInteger(n)&&n>=0&&n<9){k.selectedIndex=n;build()}}window.onhashchange=route;f.oninput=refresh;f.onchange=refresh;route();if(!q.children.length)build();
+el('wipe').onclick=()=>{let previous=k.selectedIndex;f.reset();k.selectedIndex=previous;build();k.focus()};
 f.onsubmit=e=>{e.preventDefault();refresh();for(let v of f.querySelectorAll('[required]'))if(!v.value.trim()){v.value='';v.reportValidity();return}if(document.body.classList.contains('ready'))window.print()};
 function refresh(){
 p.replaceChildren();
@@ -111,10 +199,12 @@ row.querySelector('button').hidden=rows.length===1&&i0!==0;
 return [...row.querySelectorAll('input,textarea')].map(x=>x.value.trim()||'[…]').join(' · ')
 }).join('\n');
 let inputs=[...q.querySelectorAll('input,textarea')];
-let ok=[...f.querySelectorAll('[required]')].every(x=>x.validity.valid&&x.value.trim());
+p.classList.toggle('invitation',i0===6);if(i0===6)draftInvitation();
+let ok=[...f.querySelectorAll('[required]')].every(x=>x.validity.valid&&x.value.trim())&&![...f.querySelectorAll(':invalid')].length;
 document.body.classList.toggle('ready',ok);
 el('status').textContent=ok?'Ready to print':'Unsigned draft';
 el('method').textContent=remote?'Video · Ontario':'In person';
+if(i0===6)return;
 let v=inputs.map(x=>x.required?x.value.trim()||'[…]':x.value.trim());
 if(i0===1)v.splice(4,0,children);
 if(i0===5)v.splice(1,0,children);
