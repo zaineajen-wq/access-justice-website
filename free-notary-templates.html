@@ -140,7 +140,7 @@ let date=id=>val(id)?new Date(val(id)+'T00:00:00Z').toLocaleDateString('en-CA',{
 let days=(get('end').valueAsNumber-get('start').valueAsNumber)/86400000
 get('end').setCustomValidity(days<0?'Departure cannot be before arrival.':'')
 for(let id of ['born','dob'])get(id).setCustomValidity(val('date')&&val(id)>val('date')?'Birth date must be on or before the letter date.':'')
-let host=read('host','host name'),guest=read('guest','visitor name'),home=read('home','Canadian address'),tel=read('tel','phone'),status=val('status')==='Other'?read('other','status'):read('status','status in Canada').toLowerCase()
+let host=read('host','host name'),guest=read('guest','visitor name'),home=read('home','Canadian address'),tel=read('tel','phone'),status=val('status')==='Other'?read('other','status'):read('status','status in Canada')
 let stay=val('stay')==='At my home'?'with me at '+home:val('stay')==='Another location'?'at '+read('place','address'):'[accommodation]'
 let proof=val('proof')==='Other document'?val('doc'):val('proof')==='No copy enclosed'?'':val('proof')
 let duration=days===0?' for a same-day visit':days>0?' for '+days+(days===1?' night':' nights'):''
@@ -151,7 +151,9 @@ add('Visa Officer\nImmigration, Refugees and Citizenship Canada')
 add('Re: Visitor visa application — invitation for '+guest,'strong')
 add('Dear Visa Officer,')
 add('I am writing to invite my '+read('relation','relationship')+', '+guest+', to visit me in Canada. '+sentence(read('purpose','purpose of the visit')))
-add('I was born on '+date('dob')+' and live at the Canadian address above. My status in Canada is '+status+'. My occupation or employment situation is '+read('job','occupation')+'. '+sentence(read('family','family details')))
+let job=read('job','occupation'),employment=/^(retired|unemployed|self-employed|employed|a |an |currently )/i.test(job)?'I am '+job:/^I\s/i.test(job)?job:'I work as '+(/^[aeiou]/i.test(job)?'an ':'a ')+job
+let identity=status==='Canadian citizen'?'I am a Canadian citizen.':status==='Permanent resident'?'I am a permanent resident of Canada.':'My status in Canada is '+status+'.'
+add(identity+' I was born on '+date('dob')+', and I live at the address above. '+sentence(employment)+' '+sentence(read('family','family details')))
 add(guest+' was born on '+date('born')+' and lives at '+read('address','residential address')+'. My visitor can be reached at '+read('phone','visitor phone')+'.')
 add(guest+' plans to arrive in Canada on '+date('start')+' and leave on '+date('end')+'. During this visit, '+guest+' will stay '+stay+duration+'.')
 let arrangements=[]
@@ -159,6 +161,7 @@ for(let [key,cost] of [['trip','round-trip travel'],['room','accommodation'],['l
 let who=val(key)
 arrangements.push(who==='I will'?'I will cover the cost of '+cost+'.':who==='My visitor will'?guest+' will pay for '+cost+'.':who?sentence(read(key+'info',cost+' arrangement')):'['+cost+' arrangements]')
 }
+if(val('room')==='I will'&&val('living')==='I will')arrangements.splice(1,2,'I will provide accommodation and cover meals and daily expenses during the visit.')
 add(arrangements.join(' '))
 if(val('extra'))add(sentence(val('extra')))
 add((proof?'I enclose a copy of my '+proof+' as evidence of my status in Canada. ':'')+'I confirm that the information in this letter is accurate. Please contact me at '+tel+' if you need further details.','section')
