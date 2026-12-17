@@ -20,7 +20,7 @@
 #paper.invitation section{break-after:avoid}
 #questions small{display:block;line-height:1.5}
 @media print{@page{size:letter;margin:18mm 20mm}body.ready #paper.invitation{font:11pt/1.29 Georgia,serif;color:black;padding:15mm 20mm 16mm;box-sizing:border-box;box-decoration-break:clone;-webkit-box-decoration-break:clone}body.ready #paper.invitation header{padding-bottom:6pt}body.ready #paper.invitation p{margin:9pt 0}body.ready #viewer{position:static!important}body.ready #desk{height:auto!important}}
-</style><style id="pageRule"></style></head>
+</style><style id="pageRule"></style><style>#paper.invitation h2{margin:12pt 0 9pt;line-height:1.2;break-after:avoid}#paper.invitation div{padding-bottom:6mm}#kids fieldset{margin-top:15px}#paper.invitation p{white-space:pre-wrap}</style></head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
 <header class="site-header"><div class="wrap header-inner">
@@ -80,17 +80,7 @@
 </div></section></main><footer><div class="wrap foot"><span>© 2026 Access Justice Paralegal Services</span><span>Support · Prepare · Move Forward</span></div></footer>
 <script>(()=>{
 const el=id=>document.getElementById(id),f=el('builder'),q=el('questions'),k=el('kind'),p=el('paper');
-const fields=[
-['Partner’s legal name','Shared address','Date continuous cohabitation began','Basis for common-law status'],
-['Current marital status and applicable separation, divorce or widowhood dates','Each child’s name, birth date, relationship, study-period address, parenting schedule and percentage of time with you'],
-['Current marital status','Relevant dates and circumstances including any separation and spouse details requested'],
-['Tax year and country of residence','Income type, sources, amounts, currency, total and basis, or explain zero income and how expenses were paid'],
-['Subject requested by financial aid','Facts in full sentences, one per line'],
-['Consenting parent or guardian’s name, relationship, address and phone','Child’s full name, birth date and birthplace','Accompanying adult’s full name, relationship and phone, or travelling alone','Destination, itinerary and departure and return dates','Accommodation address and local contact information'],
-['Host’s full name, date of birth, Canadian address and phone','Occupation, Canadian status and required family details including names and birth dates','Visitor’s full name, birth date, address and phone','Relationship and reason for the visit','Arrival, duration, planned departure, accommodation and how expenses will be paid'],
-[],[]];
-
-function invitationFields(){
+function formFields(i){
 q.replaceChildren()
 let section
 const group=name=>{section=document.createElement('fieldset');let title=document.createElement('legend');title.textContent=name;section.append(title);q.append(section)}
@@ -101,6 +91,76 @@ else if(type!=='long'){v.type=type;if(type==='date')v.max='9999-12-31'}
 v.id='inv'+id;v.required=!name.includes('optional');v.maxLength=type==='long'?900:180
 if(hint)v.placeholder=hint
 label.append(name,v);section.append(label)
+}
+if(i!==6){
+const os=i<5,travel=i===5
+group(os?'A · Student and study period':travel?'A · Adult giving consent':'A · About you')
+field('name',os?'Student’s full legal name':'Your full legal name')
+if(os){
+field('school','College or university')
+field('year','OSAP academic year','text','2026–27')
+field('start','Study period begins','date')
+field('end','Study period ends','date')
+if(i>=2){
+field('role','Who is making this statement?',['Student','Parent','Spouse','Common-law partner'])
+field('signer','Signer’s full legal name')
+}
+}
+field('address',os?'Signer’s complete home address':'Your complete home address','long')
+if(i===0){
+group('B · Your common-law relationship')
+field('partner','Partner’s full legal name')
+field('since','When did you begin living together continuously?','date')
+field('basis','Explain the basis for your common-law status in a full sentence','long','Describe the duration of cohabitation or shared parenthood, as applicable.')
+field('shared','Do any children of this union live with you?',['Yes','No'])
+}
+if(i===1||i===2){
+group('B · Relationship status')
+field('marital','Current status of the person signing',i===1?['Never married','Separated','Divorced','Widowed']:['Never married','Married','Separated','Divorced','Widowed','Living common-law'])
+field('change','Date this status began','date')
+field('union','Are you currently living in a common-law relationship?',['No','Yes'])
+field('context',i===1?'Additional support or parenting details requested by your school (optional)':'Explain the circumstances your financial aid office asked about','long','Use complete sentences and include relevant dates.')
+}
+if(i===3){
+group('B · Income for the requested tax year')
+field('tax','Tax year','text','2025')
+el('invtax').pattern='[1-9][0-9]{3}'
+field('country','Country or countries of residence that year')
+field('category','Income covered by this statement',['No income','Foreign income','Canadian non-taxable income','Other or combined income'])
+field('source','List each source, amount and currency in complete sentences','long')
+field('amount','Total amount, including currency and basis','text','CAD 4,000 gross')
+field('why','Why did you have no income?','long')
+field('support','How did you cover your living expenses?','long')
+field('evidence','Supporting records or reason records are unavailable (optional)','long')
+}
+if(i===4||i>=7){
+group('B · Statement of facts')
+field('subject','Subject of the statement')
+field('recipient','Recipient or requesting organization')
+field('purpose','Why are you making this statement?','long','Write a complete sentence.')
+field('facts','Facts in chronological order, one statement per line','long','Use your own words. Include relevant dates, places and events.')
+el('invfacts').rows=6;el('invfacts').maxLength=6000
+field('records','Describe any referenced records in full sentences (optional)','long')
+}
+if(travel){
+field('tel','Phone with country code','tel')
+field('email','Email (optional)','email')
+group('B · Who will travel?')
+field('travel','Travel arrangement',['With an accompanying adult','Without an accompanying adult'])
+field('adult','Accompanying adult’s full legal name')
+field('relation','Relationship to the child or children')
+field('contact','Accompanying adult’s phone with country code','tel')
+group('C · Trip and destination')
+field('destination','City or cities and country or countries')
+field('start','Departure date','date')
+field('end','Return date','date')
+field('stay','Accommodation name and complete address','long')
+field('local','Local contact name and phone number')
+field('route','Itinerary or flight details in full sentences (optional)','long')
+}
+group(travel?'D · Additional details':'C · Review your statement')
+field('extra','Other relevant facts (optional)','long','One complete sentence per line.')
+return
 }
 group('A · Your details in Canada')
 field('date','Letter date','date')
@@ -194,67 +254,128 @@ function build(){
 hide();q.replaceChildren();f.querySelectorAll('input[type=checkbox]').forEach(c=>c.checked=false);
 const i=k.selectedIndex;
 el('notice').innerHTML=i<5?'Follow your <a href="https://www.ontario.ca/page/osap-ontario-student-assistance-program" target="_blank" rel="noopener">OSAP</a> account and school instructions for this study year. Confirm whether an affidavit is accepted instead of, or alongside, other evidence. Both partners sign the common-law form. For income, confirm who must sign and whether an official verification form is required.':i===5?'For one consenting adult. Include only children sharing the same travel arrangements. Check who must consent and obtain all required signatures. Confirm airline, embassy, transit and destination rules. This letter cannot override a court order or guarantee travel. Consult a family lawyer about disputes or unclear orders. <a href="https://travel.gc.ca/travelling/children/consent-letter" target="_blank" rel="noopener">Canadian travel guidance</a>':i===6?'For an ordinary visitor only. Check local visa office rules, proof of status and notarization requirements. Make only promises you can keep. A letter cannot guarantee a visa or entry. Ask an authorized immigration professional for advice. <a href="https://www.canada.ca/en/immigration-refugees-citizenship/services/visit-canada/letter-invitation.html" target="_blank" rel="noopener">IRCC checklist</a>':'For one signer where the recipient accepts a general format. Do not substitute this for a prescribed court, government or other mandatory form. Confirm whether a declaration or affidavit is required.';
-let list=i<5?['Student’s full legal name','School, academic year and study dates',...(i>=2?['Signer’s legal name (include relationship to student in parentheses)']:[]),'Signer’s home address',...fields[i]]:i<7?fields[i]:['Full legal name','Residential address','Subject and purpose','Facts in complete sentences, one per line'];
-if(i===1||i===5)list.splice(1,1);
-for(let name of [...list,'Additional relevant facts (optional)']){
-let l=document.createElement('label'),v=document.createElement(name.length>32?'textarea':'input');l.textContent=name;v.required=!name.endsWith('(optional)');v.maxLength=1800;l.append(v);q.append(l)}
-if(i===6)invitationFields();let box=el('kids');box.replaceChildren();el('family').hidden=![0,1,5].includes(i);
+formFields(i);let box=el('kids');box.replaceChildren();el('family').hidden=![0,1,5].includes(i);
 el('mode').selectedIndex=0;el('modeLabel').hidden=i===5||i===6;
 el('mode').disabled=i===5||i===6;
 if(i===1||i===5)addChild();
+if(i===3)el('notice').append(' For foreign or Canadian non-taxable income, check the OSAP income verification form for your specific year and signer. This affidavit does not replace a required form.')
 if(i<5||i===7){let l=document.createElement('label');l.innerHTML='Choose your oath or affirmation<select id="oath"><option>Affirm (non-religious)</option><option>Swear (religious oath)</option></select>';q.append(l)}
 refresh()
 }
 function addChild(){
 let row=document.createElement('fieldset'),i=k.selectedIndex;
-row.innerHTML='<legend></legend><label>Full legal name<input required maxlength="120"></label><label>Date of birth<input type="date" required></label>'+(i===5?'<label>Birthplace<input required maxlength="160"></label>':i===1?'<label>Relationship, study-period address, parenting schedule and percentage of time with you<textarea required maxlength="800"></textarea></label>':'')+'<button type="button">Remove child</button>';
+row.innerHTML='<legend></legend><label>Full legal name<input required maxlength="120"></label><label>Date of birth<input type="date" required></label>'+(i===5?'<label>Your relationship to this child<input required maxlength="90" placeholder="Mother, father or guardian"></label><label>Birthplace<input required maxlength="150"></label>':i===1?'<label>Child’s relationship to you<input required maxlength="80" placeholder="daughter, son or adopted child"></label><label>Residence during studies<input required maxlength="200"></label><label>Percentage of time with you<input required type="number" min="0" max="100" step="any"></label><label>Describe the parenting schedule in full sentences<textarea required maxlength="700"></textarea></label>':'')+'<button type="button">Remove child</button>';
 row.querySelector('button').onclick=()=>{row.remove();refresh()};el('kids').append(row)
 }
 el('add').onclick=()=>{addChild();refresh();el('kids').lastElementChild.querySelector('input').focus()};
 k.onchange=()=>{history.replaceState(null,'','#'+k.selectedIndex);build()};function route(){if(location.hash&&!/^#[0-8]$/.test(location.hash))return;let n=Number(location.hash.slice(1));if(Number.isInteger(n)&&n>=0&&n<9){k.selectedIndex=n;build()}}window.onhashchange=route;f.oninput=refresh;f.onchange=refresh;route();if(!q.children.length)build();
 el('wipe').onclick=()=>{let previous=k.selectedIndex;f.reset();k.selectedIndex=previous;build();k.focus()};
 f.onsubmit=e=>{e.preventDefault();refresh();for(let v of f.querySelectorAll('[required]'))if(!v.value.trim()){v.value='';v.reportValidity();return}if(document.body.classList.contains('ready'))window.print()};
+function draft(i,remote){
+const os=i<5,travel=i===5,joint=i===0,decl=i===8
+const input=id=>el('inv'+id),raw=id=>input(id)?.value.trim()||'',v=id=>raw(id)||'[…]'
+const date=x=>x?new Date(x+'T00:00:00Z').toLocaleDateString('en-CA',{month:'long',day:'numeric',year:'numeric',timeZone:'UTC'}):'[date]',dt=id=>date(raw(id))
+const today=new Date().toLocaleDateString('sv-SE',{timeZone:'America/Toronto',year:'numeric',month:'2-digit',day:'2-digit'})
+let alerts=[]
+function check(node,msg){node.setCustomValidity(msg);if(msg)alerts.push(msg)}
+function toggle(id,on){let node=input(id);node.parentElement.hidden=!on;node.required=on;node.disabled=!on;if(!on)node.setCustomValidity('')}
+if(os||travel)check(input('end'),raw('end')&&raw('end')<raw('start')?'The end date cannot precede the start date.':'')
+if(os&&i>=2)toggle('signer',!!raw('role')&&raw('role')!=='Student')
+if(joint){
+check(input('since'),raw('since')>today?'Check the cohabitation date. It cannot be in the future.':'')
+el('family').hidden=raw('shared')!=='Yes'
+if(!el('family').hidden&&!el('kids').children.length){addChild();let first=el('kids').firstElementChild;first.querySelector('legend').textContent='Child 1';first.querySelector('button').hidden=true}
+}
+if(i===1||i===2){
+toggle('change',!!raw('marital')&&raw('marital')!=='Never married')
+if(input('change').required)check(input('change'),raw('change')>today?'The date of a current status cannot be in the future.':'')
+toggle('union',raw('marital')!=='Living common-law')
+if(i===1)check(input('union'),raw('union')==='Yes'?'This template describes a sole-support parent. Confirm the correct form with financial aid.':'')
+}
+let zero=raw('category')==='No income',alone=raw('travel')==='Without an accompanying adult'
+if(i===3){check(input('tax'),raw('tax')&&(!/^[1-9][0-9]{3}$/.test(raw('tax'))||+raw('tax')>+today.slice(0,4))?'Enter the requested four-digit tax year, no later than this year.':'');for(let id of ['source','amount'])toggle(id,!zero);for(let id of ['why','support'])toggle(id,zero)}
+if(travel){
+for(let id of ['adult','relation','contact'])toggle(id,!alone)
+if(raw('start')&&raw('start')<today)alerts.push('Departure is in the past. Check your trip dates.')
+}
+let kids=[]
+for(let [n,row] of [...el('kids').children].entries()){
+let nodes=[...row.querySelectorAll('input,textarea')]
+nodes.forEach(x=>{x.disabled=el('family').hidden;x.required=!x.disabled})
+if(el('family').hidden)continue
+let [name,birth,link,place,percent,schedule]=nodes.map(x=>x.value.trim()||'[…]')
+check(nodes[1],nodes[1].value>today?'Check child '+(n+1)+'’s birth date.':'')
+if(i===1&&nodes[4].value&&Number(percent)<50)alerts.push('Check the residence percentage for child '+(n+1)+' with financial aid before signing.')
+let line=name+', born '+date(nodes[1].value)
+kids.push(travel?line+' in '+place+' ('+link+').':joint?line+'.':line+', is my '+link+'. During the study period, this child will live with me at '+place+' for '+percent+'% of the time. '+finish(schedule))
+}
+el('dateSummary').textContent=alerts.join('\n')
+function finish(x){return /[.!?]$/.test(x)?x:x+'.'}
+function add(s,tag='p'){let a=document.createElement(tag);a.textContent=s;p.append(a);return a}
+let signer=os&&i>=2&&raw('role')!=='Student'?v('signer'):v('name')
+let notes=id=>raw(id).split(/\r?\n/).map(x=>x.trim()).filter(Boolean)
+if(travel){
+add(signer+'\n'+v('address')+'\n'+v('tel')+(raw('email')?'\n'+raw('email'):''),'header')
+add('Consent for international travel','h2')
+add('To whom it may concern,')
+add('I, '+signer+', consent to the international travel of the following '+(kids.length===1?'child':'children')+' under the arrangements described below. My relationship to each child is shown in parentheses.')
+kids.forEach((x,n)=>add((n+1)+'. '+x))
+add('I authorize travel to '+v('destination')+' from '+dt('start')+' to '+dt('end')+'. '+(alone?'I consent to travel without an accompanying adult.':'I authorize '+v('adult')+' ('+v('relation')+') to accompany '+(kids.length===1?'the child':'the children')+'. The accompanying adult can be reached at '+v('contact')+'.'))
+add('The planned accommodation is at '+v('stay')+'. The local contact for this visit is '+v('local')+'.')
+;[...notes('route'),...notes('extra')].forEach(x=>add(finish(x)))
+add('Please contact me at '+v('tel')+' if you need to confirm this consent.')
+add('Signed at __________________________ on ____________________.\n\n\n_______________________________\n'+signer+' · Consenting parent or guardian\n\nWitnessed by __________________________  Date ______________\n\nWitness signature _____________________  Phone _____________','div')
+return
+}
+let swear=el('oath')?.selectedIndex===1
+add('CANADA   ·   PROVINCE OF ONTARIO','header')
+add(os?'OSAP affidavit — '+['Common-law status','Sole-support parent status','Marital status','Income',v('subject')][i]:decl?'Statutory declaration':'Affidavit','h2')
+add(os?'Ontario Student Assistance Program  ·  '+v('year'):v('subject'),'strong')
+add((joint?'We, '+signer+' and '+v('partner')+', both of ':'I, '+signer+', of ')+v('address')+', '+(decl?'do solemnly declare':(joint?'each ':'')+(swear?'swear':'solemnly affirm'))+' as follows:')
+let n=0
+function fact(s){if(s.trim())add(++n+'. '+finish(s))}
+if(os){
+if(i>=2&&raw('role')!=='Student')fact('I am the '+v('role').toLowerCase()+' of '+v('name'))
+fact((joint?'We make':'I make')+' this affidavit in support of the application of '+v('name')+' for student assistance at '+v('school')+' for the study period from '+dt('start')+' to '+dt('end'))
+}
+if(joint){
+fact('We have lived together continuously as common-law partners since '+dt('since')+'. We currently share the residence identified above')
+fact(v('basis'))
+fact(raw('shared')==='No'?'No children of our union live with us':'Children of our union living with us — '+kids.join(' '))
+}
+if(i===1||i===2){
+let state=raw('marital')
+fact(state==='Never married'?'I have never married':state==='Living common-law'?'I have lived in a common-law relationship since '+dt('change'):'I have been '+v('marital').toLowerCase()+' since '+dt('change'))
+if(state!=='Living common-law')fact(raw('union')==='No'?'I am not currently living in a common-law relationship':raw('union')==='Yes'?'I am currently living in a common-law relationship':'Common-law status — […]')
+if(i===1){fact('I am a sole-support parent during the study period identified above');kids.forEach(fact)}
+notes('context').forEach(fact)
+}
+if(i===3){
+fact('During the '+v('tax')+' tax year, I resided in '+v('country'))
+if(zero){fact('I received no income during that tax year');fact(v('why'));fact(v('support'))}
+else{fact('This statement concerns '+v('category').toLowerCase()+' for that tax year');fact(v('source'));fact('The total I am reporting is '+v('amount'))}
+notes('evidence').forEach(fact)
+}
+if(i===4||i>=7){fact('I make this '+(decl?'declaration':'affidavit')+' for submission to '+v('recipient'));fact(v('purpose'));notes('facts').forEach(fact);notes('records').forEach(fact)}
+notes('extra').forEach(fact)
+if(decl)add('And I make this solemn declaration conscientiously believing it to be true, and knowing that it is of the same force and effect as if made under oath.','section')
+add((decl?'Declared':swear?'Sworn':'Affirmed')+' before me by '+signer+(joint?' and '+v('partner'):'')+(remote?' by live video in accordance with O. Reg. 431/20 under the Commissioners for Taking Affidavits Act on ____________________.\nSigner located at ______________________, Ontario.'+(joint?'\nPartner located at _____________________, Ontario.':'')+'\nCommissioner located at _____________________, Ontario.':' in person at ______________________, Ontario, on ____________________.')+'\n\n\n______________________________   '+(decl?'Declarant':joint?'Student':'Deponent')+' signature'+(joint?'\n\n\n______________________________   Partner signature':'')+'\n\n\n______________________________   Commissioner for taking affidavits\n\nPrinted name, authority and stamp','div')
+}
+
 function refresh(){
 p.replaceChildren();
 let rows=[...el('kids').children],i0=k.selectedIndex,remote=el('mode').selectedIndex===1;
-let children=rows.map((row,n)=>{
+rows.forEach((row,n)=>{
 row.querySelector('legend').textContent='Child '+(n+1);
-row.querySelector('button').hidden=rows.length===1&&i0!==0;
-return [...row.querySelectorAll('input,textarea')].map(x=>x.value.trim()||'[…]').join(' · ')
-}).join('\n');
-let inputs=[...q.querySelectorAll('input,textarea')];
-el('pageRule').textContent=i0===6?'@media print{@page{size:letter;margin:0}}':'';
+row.querySelector('button').hidden=rows.length===1;
+});
+el('pageRule').textContent='@media print{@page{size:letter;margin:0}}';
 el('dateSummary').textContent='';
-p.classList.toggle('invitation',i0===6);if(i0===6)draftInvitation();
+p.classList.add('invitation');if(i0===6)draftInvitation();else draft(i0,remote);
 let ok=[...f.querySelectorAll('[required]')].every(x=>x.validity.valid&&x.value.trim())&&![...f.querySelectorAll(':invalid')].length;
 document.body.classList.toggle('ready',ok);
 el('status').textContent=ok?'Ready to print':'Unsigned draft';
 el('method').textContent=remote?'Video · Ontario':'In person';
-if(i0===6)return;
-let v=inputs.map(x=>x.required?x.value.trim()||'[…]':x.value.trim());
-if(i0===1)v.splice(4,0,children);
-if(i0===5)v.splice(1,0,children);
-if(i0===0)v[6]+='\nChildren of our union living with us: '+(children||'None');
-let extra=v.pop(),i=k.selectedIndex,student=v[0],study=v[1],signer=i<2?student:i<5?v[2]:v[0],addr=i<2?v[2]:i<5?v[3]:v[1];
-let [a,b,c,d,g]=v.slice(i<2?3:i<5?4:0),joint=i===0,letter=i===5||i===6,decl=i===8,swear=el('oath')?.selectedIndex===1;
-let title=['Common-law status','Sole-support parent status','Marital status','Income','Other circumstances','Consent for a child to travel','Letter of invitation to Canada','Affidavit','Statutory declaration'][i];
-let facts=[
-['We live together as common-law partners at '+b+'.','We have lived together continuously since '+c+'.',d],
-['I am a sole-support parent. My marital status and relevant dates are as follows: '+a,'My children and their living arrangements during the study period: '+b],
-['My marital status is '+a+'.',b],
-['Tax year and residence: '+a,'My income information: '+b],
-['Subject: '+a,...(b||'').split('\n')],
-['I, the undersigned parent or guardian, consent to the travel described below.','Parent or guardian: '+a,'Children travelling:\n'+b,'Travel companion or solo travel: '+c,'Trip: '+d,'Stay and contact: '+g],
-['To the visa officer,','I invite the visitor identified below to Canada.','Host: '+a,'Host background: '+b,'Visitor: '+c,'Relationship and purpose: '+d,'Visit arrangements: '+g]
-][i]||['Subject: '+c,...d.split('\n')];
-if(extra)facts.push(extra);
-let h=document.createElement('h2');h.textContent=i<5?'OSAP affidavit — '+title:title;p.append(h);
-let intro=letter?'': 'Ontario, Canada\n'+(i<5?'Ontario Student Assistance Program\nStudent: '+student+'\nSchool and study period: '+study+'\n':'')+(joint?'We, '+signer+' and '+a+', each of ': 'I, '+signer+', of ')+addr+', '+(decl?'do solemnly declare':(joint?'each ':'')+(swear?'swear':'solemnly affirm'))+' as follows:\n\n';
-p.append(intro+facts.filter(Boolean).map((x,n)=>letter?x:(n+1)+'. '+x).join('\n\n'));
-let end=document.createElement('div');
-end.textContent=letter?'\n\n____________________________   '+(i===5?'Parent or guardian':'Host')+' signature     Date ______________\n\n____________________________   Witness, if required     Date ______________\nWitness name and contact ____________________________________':
-(decl?'\n\nAnd I make this solemn declaration conscientiously believing it to be true, and knowing that it is of the same force and effect as if made under oath.':'')+'\n\n'+(decl?'Declared':swear?'Sworn':'Affirmed')+(remote?' remotely by live video in accordance with O. Reg. 431/20 under the Commissioners for Taking Affidavits Act, on ____________________.\nSigner location: ________________________, Ontario.'+(joint?'\nPartner location: ________________________, Ontario.':'')+'\nCommissioner location: ________________________, Ontario.':' before me in person by the undersigned at ________________________, Ontario, on ____________________.')+'\n\n____________________________   '+(joint?'Student':'Declarant / deponent')+' signature'+(joint?'\n\n____________________________   Partner signature':'')+'\n\n____________________________   Commissioner for taking affidavits\n\nPrinted name, authority and stamp: ______________________________';
-p.append(end);p.hidden=false
 }
 })();</script></body>
 </html>
