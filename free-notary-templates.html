@@ -11,12 +11,16 @@
 <style>
 #paper.invitation{font:16px/1.44 Georgia,serif;color:#17241e}
 #paper.invitation header{position:static;display:block;text-align:right;border-bottom:1px solid #a99666;padding:0 0 12px;background:none;color:inherit}
-#paper.invitation p,#paper.invitation section,#paper.invitation div{font:inherit;color:inherit;margin:0.8em 0;padding:0;orphans:3;widows:3}
-#paper.invitation strong{display:block;break-after:avoid}
+#paper.invitation p,#paper.invitation section,#paper.invitation div{font:inherit;color:inherit;margin:1em 0;padding:0;orphans:3;widows:3}
+#paper.invitation strong{display:block;break-after:avoid;font:bold 1.13em/1.25 Georgia,serif;border-bottom:1px solid #827659;padding-bottom:.35em;margin:1em 0 .8em}
+#dateReview:not(:empty),#dateSummary:not(:empty){background:#fff4db;color:#613e0a;border-left:4px solid #a97628;padding:12px;margin:12px 0;white-space:pre-line}
+#paper.invitation div{break-inside:avoid}
+#paper.invitation .signature{display:block;border-top:1px solid currentColor;max-width:78mm;margin-top:16mm;padding-top:4px}
+
 #paper.invitation section{break-after:avoid}
 #questions small{display:block;line-height:1.5}
-@media print{@page{size:letter;margin:18mm 20mm}body.ready #paper.invitation{font:11pt/1.29 Georgia,serif;color:black;padding:0}body.ready #paper.invitation header{padding-bottom:6pt}body.ready #paper.invitation p{margin:7pt 0}body.ready #viewer{position:static!important}body.ready #desk{height:auto!important}}
-</style></head>
+@media print{@page{size:letter;margin:18mm 20mm}body.ready #paper.invitation{font:11pt/1.29 Georgia,serif;color:black;padding:15mm 20mm 16mm;box-sizing:border-box;box-decoration-break:clone;-webkit-box-decoration-break:clone}body.ready #paper.invitation header{padding-bottom:6pt}body.ready #paper.invitation p{margin:9pt 0}body.ready #viewer{position:static!important}body.ready #desk{height:auto!important}}
+</style><style id="pageRule"></style></head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
 <header class="site-header"><div class="wrap header-inner">
@@ -58,7 +62,7 @@
 <h3>2 · Enter your details</h3>
 <p>Use your own words and facts you know personally. No SIN, passport or account numbers. Changing templates clears your answers.</p>
 <div id="questions"></div>
-<div id="family"><h3>Children</h3><div id="kids"></div><button id="add" type="button">+ Add a child</button></div><h3>3 · Review before signing</h3>
+<div id="family"><h3>Children</h3><div id="kids"></div><button id="add" type="button">+ Add a child</button></div><h3>3 · Review before signing</h3><div id="dateSummary" role="status"></div>
 <p>Travel and invitation letters use in-person signatures. For video commissioning, contact us first to check eligibility, recipient acceptance and the required remote wording. All signers must attend with valid government photo ID. Bring referenced exhibits and any instructions.</p>
 <label><input required type="checkbox"> I understand the limits of this service and take responsibility for checking every statement.</label>
 <label><input required type="checkbox"> I will confirm the required format, signers and supporting documents with the recipient.</label>
@@ -66,7 +70,7 @@
 <button class="button" type="submit">Print or save as PDF</button><button type="button" id="wipe">Clear all</button>
 </form>
 <aside id="viewer"><div id="bar"><strong>Live preview</strong><span id="method"></span></div><article id="paper" tabindex="0"></article><div class="tools"><span id="status"></span><a href="#builder">Edit details</a><a href="tel:+19053253771">Call to book ↗</a></div></aside></div>
-<p>Check your print preview for page breaks and turn off browser headers and footers. Clear the form when finished.</p>
+<p>Check the page breaks in print preview. If you see a URL or timestamp, turn off “Headers and footers” under More settings. Clear the form when finished.</p>
 <h2>Ready to sign?</h2><p>Niagara mobile appointments from $75. Eligible Ontario video appointments from $40. Applicable taxes extra. <a href="/mobile-notary-niagara.html">Check coverage and fees</a>.</p>
 <a class="button" href="tel:+19053253771">Call 905-325-3771</a>
 <h2 id="privacy">Privacy and document handling</h2>
@@ -121,6 +125,7 @@ field('start','Planned arrival in Canada','date')
 field('end','Planned departure from Canada','date')
 field('stay','Where will your visitor stay?',['At my home','Another location'])
 field('place','Accommodation name and full address')
+let dates=document.createElement('div');dates.id='dateReview';dates.setAttribute('aria-live','polite');section.append(dates)
 group('D · Expenses and supporting documents')
 for(let [key,label] of [['trip','Round-trip travel'],['room','Accommodation'],['living','Meals and day-to-day expenses']]){
 field(key,label+' — who will cover this?',['I will','My visitor will','We will share','Other arrangement'])
@@ -138,8 +143,21 @@ show('other',val('status')==='Other');show('place',val('stay')==='Another locati
 for(let key of ['trip','room','living'])show(key+'info',['Other arrangement','We will share'].includes(val(key)))
 let date=id=>val(id)?new Date(val(id)+'T00:00:00Z').toLocaleDateString('en-CA',{day:'numeric',month:'long',year:'numeric',timeZone:'UTC'}):'[date]'
 let days=(get('end').valueAsNumber-get('start').valueAsNumber)/86400000
-get('end').setCustomValidity(days<0?'Departure cannot be before arrival.':'')
-for(let id of ['born','dob'])get(id).setCustomValidity(val('date')&&val(id)>val('date')?'Birth date must be on or before the letter date.':'')
+let messages=[],today=new Date().toLocaleDateString('sv-SE',{timeZone:'America/Toronto',year:'numeric',month:'2-digit',day:'2-digit'})
+function check(id,msg){get(id).setCustomValidity(msg);if(msg)messages.push(msg)}
+check('end',days<0?'Departure cannot be before arrival.':'')
+if(val('start')&&val('date')&&val('start')<val('date'))messages.push('The arrival date precedes the letter date. Check the dates and the future-tense wording.')
+if(val('date')>today)messages.push('The letter is dated in the future. Confirm the intended signing date.')
+for(let id of ['dob','born']){
+let birth=val(id),person=id==='dob'?'Host':'Visitor',ref=val('date')||today
+let issue=birth>today?'birth date is in the future.':birth>ref?'birth date comes after the letter date.':val('start')&&birth>val('start')?'birth date comes after arrival.':''
+check(id,issue?person+' '+issue:'')
+if(!birth||issue)continue
+let age=Number(ref.slice(0,4))-Number(birth.slice(0,4))-(ref.slice(5)<birth.slice(5)?1:0)
+if(age<18||age>110)messages.push(person+' age on the letter date is '+age+'. Please verify the birth year.'+(age<18&&id==='born'?' Check any additional travel requirements for a minor.':''))
+}
+let summary=messages.length?'Check these dates\n'+messages.join('\n'):''
+el('dateReview').textContent=summary;el('dateSummary').textContent=summary
 let host=read('host','host name'),guest=read('guest','visitor name'),home=read('home','Canadian address'),tel=read('tel','phone'),status=val('status')==='Other'?read('other','status'):read('status','status in Canada')
 let stay=val('stay')==='At my home'?'with me at '+home:val('stay')==='Another location'?'at '+read('place','address'):'[accommodation]'
 let proof=val('proof')==='Other document'?val('doc'):val('proof')==='No copy enclosed'?'':val('proof')
@@ -151,7 +169,7 @@ add('Visa Officer\nImmigration, Refugees and Citizenship Canada')
 add('Re: Visitor visa application — invitation for '+guest,'strong')
 add('Dear Visa Officer,')
 add('I am writing to invite my '+read('relation','relationship')+', '+guest+', to visit me in Canada. '+sentence(read('purpose','purpose of the visit')))
-let job=read('job','occupation'),employment=/^(retired|unemployed|self-employed|employed|a |an |currently )/i.test(job)?'I am '+job:/^I\s/i.test(job)?job:'I work as '+(/^[aeiou]/i.test(job)?'an ':'a ')+job
+let job=read('job','occupation').replace(/\.$/,'').replace(/\b(Carpenter|Teacher|Nurse|Accountant|Engineer|Mechanic|Doctor|Manager|Driver|Assistant|Administrator|Electrician|Plumber|Technician|Lawyer|Paralegal|Student|Consultant|Owner|Business|Retired|Unemployed|Self-Employed|Software|Developer|Sales|Representative|Worker|Chef|Designer|Architect|Professor|Dentist|Analyst|Director|Officer|Specialist|Supervisor|Coordinator|Clerk|Contractor|Builder|Operator|Realtor|Registered|Practical|Personal|Support|Technologist|Pharmacist|Financial|Project|Marketing|Construction|Truck|Office|Administrative|General|Executive|Medical|Real|Estate|Agent)\b/g,w=>w.toLowerCase()),employment=/^(retired|unemployed|self-employed|employed|a |an |currently )/i.test(job)?'I am '+job:/^I\s/i.test(job)?job:'I work as '+(/^[aeiou]/i.test(job)?'an ':'a ')+job
 let identity=status==='Canadian citizen'?'I am a Canadian citizen.':status==='Permanent resident'?'I am a permanent resident of Canada.':'My status in Canada is '+status+'.'
 add(identity+' I was born on '+date('dob')+', and I live at the address above. '+sentence(employment)+' '+sentence(read('family','family details')))
 add(guest+' was born on '+date('born')+' and lives at '+read('address','residential address')+'. My visitor can be reached at '+read('phone','visitor phone')+'.')
@@ -165,7 +183,10 @@ if(val('room')==='I will'&&val('living')==='I will')arrangements.splice(1,2,'I w
 add(arrangements.join(' '))
 if(val('extra'))add(sentence(val('extra')))
 add((proof?'I enclose a copy of my '+proof+' as evidence of my status in Canada. ':'')+'I confirm that the information in this letter is accurate. Please contact me at '+tel+' if you need further details.','section')
-add('Sincerely,\n\n____________________________\n'+host+(proof?'\n\nEnclosure: Copy of '+proof:''),'div')
+let closing=document.createElement('div'),signature=document.createElement('span')
+signature.className='signature';signature.textContent=host;closing.append('Sincerely,',signature)
+if(proof)closing.append('\nEnclosure: Copy of '+proof)
+p.append(closing)
 }
 
 function hide(){p.replaceChildren()}
@@ -202,6 +223,8 @@ row.querySelector('button').hidden=rows.length===1&&i0!==0;
 return [...row.querySelectorAll('input,textarea')].map(x=>x.value.trim()||'[…]').join(' · ')
 }).join('\n');
 let inputs=[...q.querySelectorAll('input,textarea')];
+el('pageRule').textContent=i0===6?'@media print{@page{size:letter;margin:0}}':'';
+el('dateSummary').textContent='';
 p.classList.toggle('invitation',i0===6);if(i0===6)draftInvitation();
 let ok=[...f.querySelectorAll('[required]')].every(x=>x.validity.valid&&x.value.trim())&&![...f.querySelectorAll(':invalid')].length;
 document.body.classList.toggle('ready',ok);
