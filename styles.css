@@ -35,3 +35,8 @@
 .package-table td{color:var(--forest);font-weight:700}
 .package-table tbody tr:nth-child(even){background:#f8f4eb}
 @media(max-width:720px){.package-grid{grid-template-columns:1fr}.package-card h3{min-height:0}.package-card{padding:23px}.package-card-featured{padding-top:19px}}
+
+nav .notary-link{line-height:1.35;text-align:center;white-space:nowrap}
+nav .notary-link span{display:block;color:inherit}
+@media(max-width:1150px){.header-inner nav{gap:12px;flex-wrap:wrap;justify-content:center}}
+@media(max-width:720px){.header-inner nav{justify-content:flex-start;gap:6px 14px;overflow:visible}.header-inner nav .notary-link{order:-1}}
