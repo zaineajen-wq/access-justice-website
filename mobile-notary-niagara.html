@@ -21,7 +21,7 @@
 <p class="eyebrow">NIAGARA REGION · WE COME TO YOU</p>
 <h1>Mobile Notary and Commissioner of Oaths in Niagara</h1>
 <p class="section-subtitle">Need a document notarized or commissioned? We come to your home, office or another agreed location in Niagara, by appointment. Online appointments are also available across Ontario.</p>
-<div class="hero-actions"><a class="button" href="tel:+19053253771">Call or text (905) 325-3771</a> <a href="mailto:info@accessjusticeparalegal.ca">info@accessjusticeparalegal.ca</a></div>
+<div class="hero-actions"><a class="button" href="#osap">Free OSAP affidavit templates</a> <a class="button" href="tel:+19053253771">Call or text (905) 325-3771</a> <a href="mailto:info@accessjusticeparalegal.ca">info@accessjusticeparalegal.ca</a></div>
 </div></section>
 
 <section class="section"><div class="wrap">
@@ -62,7 +62,72 @@
 <p>Other services: <a href="/small-claims-court-ontario.html">Small Claims Court</a> · <a href="/landlord-tenant-board-ontario.html">Landlord and Tenant Board</a> · <a href="/self-help-kits.html">Self-help kits</a></p>
 </div></section>
 
-</main>
+<section class="section" id="osap"><div class="wrap">
+<p class="eyebrow">FREE STUDENT TEMPLATES · ONTARIO</p>
+<h2>Prepare your OSAP affidavit</h2>
+<p>Check your OSAP document request first. Use your school’s form if required. Otherwise, ask financial aid whether it accepts this format and, for video appointments, remote commissioning. These examples provide general information only. You choose the wording and are responsible for the facts.</p>
+<div class="service-grid"><article class="service-card"><h3>1. Choose a template</h3>Match the request in your account. Enter only the facts requested.</article><article class="service-card"><h3>2. Review and print</h3>Check every sentence. Save as PDF or print. Leave signatures blank.</article><article class="service-card"><h3>3. Sign together</h3>All signers must attend with valid government photo ID. Both partners attend for the joint template.</article></div>
+<style>
+#builder{background:#f5f4ec;padding:clamp(16px,4vw,45px);margin:24px auto;border-radius:15px;color:#203327}
+#builder label{display:block;font-weight:600;margin:14px 0}
+#builder :is(input,textarea,select){display:block;margin-top:5px;width:100%;box-sizing:border-box;background:white;border:1px solid #77897b;padding:12px;font:16px system-ui;color:#203327;border-radius:6px}
+#osap [hidden]{display:none!important}#osap button{cursor:pointer;padding:12px 20px;border-radius:25px;border:1px solid #203327;font:inherit;margin:4px}
+#paper{white-space:pre-wrap;overflow-wrap:anywhere;font:17px/1.55 Georgia;color:black;background:white;padding:5%;border:1px solid #aaa}
+#paper div{break-inside:avoid}
+@media print{body:has(#paper:not([hidden]))>*:not(main),main:has(#paper:not([hidden]))>*:not(#osap),#osap .wrap>*:not(#paper){display:none!important}
+#osap,#osap .wrap,#paper{display:block;width:auto;max-width:none;border:none;padding:0;margin:0;background:white}
+#paper{font:12pt/1.4 Georgia}#paper[hidden]{display:none}}
+</style>
+<form id="builder" autocomplete="off">
+<label>What does financial aid need?<select id="kind"><option>Common-law status</option><option>Sole-support parent status</option><option>Marital status</option><option>Income</option><option>Other facts</option></select></label>
+<p>For in-person signing in Ontario. This page generates the preview on your device. Do not enter a SIN, banking details or ID numbers. Clear the form after printing.</p>
+<div id="questions"></div>
+<button class="button">Preview affidavit</button><button type="button" id="wipe">Clear answers</button>
+</form>
+<article id="paper" hidden tabindex="-1"></article>
+<button class="button" id="hardcopy" hidden>Print or save as PDF</button>
+<p>Already have your document? <a href="tel:+19053253771">Call 905-325-3771</a> to arrange signing. Mobile visits start at $75 in Niagara. Eligible video appointments start at $40 in Ontario. Applicable taxes extra.</p>
+</div></section>
+<script>
+(()=>{
+const el=id=>document.getElementById(id), f=el('builder'), k=el('kind'), p=el('paper'), printBtn=el('hardcopy'), q=el('questions');
+const fields=[
+['Partner’s full legal name','Date you began living together as a couple','Shared home address','Children of this union living with you (names and birth dates, or none)'],
+['Current marital status and relevant separation, divorce or widowhood dates','Each child’s full name, birth date, relationship to you, study-period address, parenting arrangements and percentage of time living with you'],
+['Current marital status','Relevant dates and circumstances, including separation or divorce if applicable'],
+['Person whose income is being confirmed and relationship to student','Income period and basis requested (gross, net or taxable)','Sources, amounts, currency and total, or explanation of zero income'],
+['Subject of the request','State the requested facts in complete sentences']
+];
+function hide(){p.hidden=printBtn.hidden=true;p.replaceChildren()}
+function build(){
+hide();q.replaceChildren();
+['Student’s full legal name','Student’s full residential address','School and study period (start and end dates)',...fields[k.selectedIndex],'Additional facts requested by your school (optional)'].forEach((name,i,a)=>{
+let l=document.createElement('label'),v=document.createElement(name.length>55||i===a.length-1?'textarea':'input');
+l.textContent=name;v.required=i<a.length-1;v.maxLength=1500;l.append(v);q.append(l)
+})}
+k.onchange=build;f.oninput=hide;build();
+el('wipe').onclick=()=>{f.reset();build();k.focus()};
+printBtn.onclick=()=>window.print();
+f.onsubmit=e=>{
+e.preventDefault();hide();
+let values=[...q.querySelectorAll('input,textarea')];
+for(let v of values)if(v.required&&!v.value.trim()){v.focus();return}
+let [n,address,study,...rest]=values.map(v=>v.value.trim()),extra=rest.pop(),[a,b,c,d]=rest,i=k.selectedIndex,j=i===0;
+let facts=[
+['We have lived together as common-law partners since '+b+'.','Our shared address is '+c+'.','Children of our union residing with us: '+d],
+['I am a sole-support parent. I am not living with a spouse or common-law partner. My status and relevant dates are as follows: '+a,'My children and their living arrangements during my study period are as follows: '+b],
+['My current marital status is '+a+'.',b],
+['I am providing income information for '+a+'.','Period and income basis: '+b,'Income details: '+c],
+['Subject: '+a,b]
+][i];
+if(extra)facts.push(extra);
+let h=document.createElement('h2');h.textContent='Affidavit • '+k.value;p.append(h);
+p.append('Ontario, Canada\nOntario Student Assistance Program (OSAP)\nStudent: '+n+'\nResidence: '+address+'\nSchool and study period: '+study+'\n\n'+(j?'We, '+n+' and '+a+', each':'I, '+n+',')+' swear or solemnly affirm the following in support of this OSAP application:\n\n'+facts.map((v,index)=>(index+1)+'. '+v).join('\n\n'));
+let end=document.createElement('div');end.textContent='\n\nSworn or affirmed before me in person by '+n+(j?' and '+a:'')+' at ________________________, Ontario, on ____________________.\n\n____________________________   Student signature'+(j?'\n\n____________________________   Partner signature':'')+'\n\n____________________________   Commissioner for taking affidavits\n\nPrinted name, authority and stamp: ______________________________';
+p.append(end);p.hidden=printBtn.hidden=false;p.focus()
+}
+})();
+</script></main>
 <footer><div class="wrap foot"><span>© 2026 Access Justice Paralegal Services</span><span>Support · Prepare · Move Forward</span></div></footer>
 </body>
 </html>
