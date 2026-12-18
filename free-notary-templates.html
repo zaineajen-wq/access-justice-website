@@ -42,6 +42,10 @@
 #paper.sole .facts-subject{font-size:1em;border:0;margin:0 0 10pt;padding:0;overflow-wrap:anywhere}
 #paper.sole .facts-subject~.item{orphans:2;widows:2;overflow-wrap:anywhere}
 #paper.sole .facts-subject~.item:nth-last-child(2){break-after:avoid}
+#paper .same-title{font:bold 1.08em Georgia,serif;text-align:center;margin:0 0 12pt}
+#paper .same-title~.item{overflow-wrap:anywhere}
+#versions fieldset{margin:8px 0 16px;padding:12px;border:1px solid #bac7bf;border-radius:8px}
+#versions button[hidden]{display:none}
 </style></head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
@@ -79,7 +83,7 @@
 @media(max-width:850px){#desk{display:block}#viewer{position:static;margin-top:16px;scroll-margin-top:95px}#paper{max-height:none}#back{display:block;position:fixed;bottom:0;left:0;right:0;z-index:1000;background:#203327;color:white;padding:12px;text-align:center}#back a{color:white;margin:6px}body{padding-bottom:64px}html{scroll-padding-bottom:70px}#builder{padding:15px}}
 @media print{body:not(.ready)>*{display:none!important}body:not(.ready):before{content:"Complete all required fields and confirmations before printing."}body.ready #osap .wrap>#desk{display:block!important}#desk,#viewer{padding:0;margin:0;position:static;background:white}#builder,#bar,.tools,#back{display:none!important}#paper{max-height:none;overflow:visible;box-shadow:none;font-size:12pt}}
 </style><div id="back"><a href="#viewer">View draft ↓</a> · <a href="tel:+19053253771">Call to book</a></div><div id="desk"><form id="builder" autocomplete="off" spellcheck="false">
-<label>1 · Choose your template<select id="kind"><option>OSAP · Common-law status</option><option>OSAP · Sole-support parent</option><option>OSAP · Marital status / Single status</option><option>OSAP · Income / No income</option><option>OSAP · Other facts</option><option>Child travel consent</option><option>Visitor invitation to Canada</option><option>General affidavit</option><option>Statutory declaration</option></select></label>
+<label>1 · Choose your template<select id="kind"><option>OSAP · Common-law status</option><option>OSAP · Sole-support parent</option><option>OSAP · Marital status / Single status</option><option>OSAP · Income / No income</option><option>OSAP · Other facts</option><option>Child travel consent</option><option>Visitor invitation to Canada</option><option>General affidavit</option><option>Statutory declaration</option><option>Name declaration · One and the same person</option></select></label>
 <label id="modeLabel">Signing appointment<select id="mode"><option>In person · Niagara</option><option>By video · Ontario</option></select></label><p id="notice"></p>
 <h3>2 · Enter your details</h3>
 <p>Use your own words and facts you know personally. No SIN, passport or account numbers. Changing templates clears your answers.</p>
@@ -113,6 +117,37 @@ else if(type!=='long'){v.type=type;if(type==='date')v.max='9999-12-31'}
 v.id='inv'+id;v.required=!name.includes('optional');v.maxLength=type==='long'?900:180
 if(hint)v.placeholder=hint
 label.append(name,v);section.append(label)
+}
+if(i===9){
+group('A · Name difference')
+field('reason','How do your names differ?',['Spelling or transliteration','Name order or division','Marriage or divorce','Single name','Other difference'])
+field('name','Current full legal name')
+field('main','Document showing your current name','text','Canadian passport')
+field('dob','Date of birth','date')
+field('city','City, town or municipality in Ontario')
+group('B · Other names on your documents')
+let versions=document.createElement('div'),more=document.createElement('button')
+more.className='button';versions.id='versions';more.type='button';more.textContent='+ Add another name and document';section.append(versions,more)
+function renumber(){
+Array.from(versions.children).forEach((row,n)=>{
+row.querySelector('legend').textContent='Name variation '+(n+1)
+row.querySelector('button').hidden=versions.children.length===1
+})}
+function appendName(){
+let row=document.createElement('fieldset')
+row.innerHTML='<legend></legend><label>Name exactly as printed<input required maxlength="180"></label><label>Document showing this name<input required maxlength="180" placeholder="University diploma"></label><button type="button">Remove this entry</button>'
+versions.append(row);renumber()
+row.querySelector('button').onclick=()=>{row.remove();renumber();refresh();more.focus()}
+return row}
+appendName();more.onclick=()=>{let row=appendName();refresh();row.querySelector('input').focus()}
+group('C · Explanation and recipient')
+field('event','Which event explains the surname difference?',['Marriage','Divorce','Both marriage and divorce'])
+field('marriage','Marriage or divorce details (optional)','long','If relevant, include the spouse’s name and date of marriage or divorce in a full sentence.')
+let explanations={},previousReason=''
+el('invreason').addEventListener('change',()=>{explanations[previousReason]=el('invwhy').value;previousReason=el('invreason').value;el('invwhy').value=explanations[previousReason]||''})
+field('why','Your explanation (optional unless you select Other difference)','long','Use your own words to replace the suggested explanation.')
+field('recipient','Who is requesting the declaration?','text','Name of the school, bank or government office')
+return
 }
 if(i!==6){
 const os=i<5,travel=i===5
@@ -300,6 +335,7 @@ function build(){
 hide();q.replaceChildren();f.querySelectorAll('input[type=checkbox]').forEach(c=>c.checked=false);
 const i=k.selectedIndex;
 el('notice').innerHTML=i<5?'Follow your <a href="https://www.ontario.ca/page/osap-ontario-student-assistance-program" target="_blank" rel="noopener">OSAP</a> account and school instructions for this study year. Confirm whether an affidavit is accepted instead of, or alongside, other evidence. Both partners sign the common-law form. For income, confirm who must sign and whether an official verification form is required.':i===5?'For one consenting adult. Include only children sharing the same travel arrangements. Check who must consent and obtain all required signatures. Confirm airline, embassy, transit and destination rules. This letter cannot override a court order or guarantee travel. Consult a family lawyer about disputes or unclear orders. <a href="https://travel.gc.ca/travelling/children/consent-letter" target="_blank" rel="noopener">Canadian travel guidance</a>':i===6?'For an ordinary visitor only. Check local visa office rules, proof of status and notarization requirements. Make only promises you can keep. A letter cannot guarantee a visa or entry. Ask an authorized immigration professional for advice. <a href="https://www.canada.ca/en/immigration-refugees-citizenship/services/visit-canada/letter-invitation.html" target="_blank" rel="noopener">IRCC checklist</a>':'For one signer where the recipient accepts a general format. Do not substitute this for a prescribed court, government or other mandatory form. Confirm whether a declaration or affidavit is required.';
+if(i===9)el('notice').textContent='Use this to explain records that identify you by different names. It does not change your legal name or correct your records. Check whether the recipient requires a specific form, original documents, notarization or an apostille. Bring photo ID, each document listed and any instructions. Enter document types only, without ID numbers. Review the suggested explanation and replace it if needed. Leave the declaration unsigned until your appointment.'
 formFields(i);let box=el('kids');box.replaceChildren();el('family').hidden=![0,1,5].includes(i);
 el('mode').selectedIndex=0;el('modeLabel').hidden=i===5||i===6;
 el('mode').disabled=i===5||i===6;
@@ -317,7 +353,7 @@ row.innerHTML='<legend></legend><label>Full legal name<input required maxlength=
 row.querySelector('button').onclick=()=>{row.remove();refresh()};el('kids').append(row)
 }
 el('add').onclick=()=>{addChild();refresh();el('kids').lastElementChild.querySelector('input').focus()};
-k.onchange=()=>{history.replaceState(null,'','#'+k.selectedIndex);build()};function route(){if(location.hash&&!/^#[0-8]$/.test(location.hash))return;let n=Number(location.hash.slice(1));if(Number.isInteger(n)&&n>=0&&n<9){k.selectedIndex=n;build()}}window.onhashchange=route;f.oninput=f.onchange=e=>{if(e.target!==k)refresh()};route();if(!q.children.length)build();
+k.onchange=()=>{history.replaceState(null,'','#'+k.selectedIndex);build()};function route(){if(location.hash&&!/^#[0-9]$/.test(location.hash))return;let n=Number(location.hash.slice(1));if(Number.isInteger(n)&&n>=0&&n<k.options.length){k.selectedIndex=n;build()}}window.onhashchange=route;f.oninput=f.onchange=e=>{if(e.target!==k)refresh()};route();if(!q.children.length)build();
 if(k.selectedIndex===4&&new URLSearchParams(location.search).get('example')==='residence'){
 for(let [key,value] of Object.entries({"name":"Alex Martin","school":"Niagara College","year":"2026–27","start":"2026-09-08","end":"2027-04-29","role":"Student","address":"23 Sample Lane, St. Catharines, Ontario L2R 1A1","city":"St. Catharines","subject":"Change of residence","recipient":"the Financial Aid Office at Niagara College","purpose":"I am confirming the date I moved to my current address.","facts":"I lived at 12 Example Street in Welland, Ontario, until August 31, 2026.\nOn September 1, 2026, I moved to the St. Catharines address listed above."}))el('inv'+key).value=value
 el('oath').selectedIndex=1
@@ -334,6 +370,16 @@ const today=new Date().toLocaleDateString('sv-SE',{timeZone:'America/Toronto',ye
 let alerts=[]
 function check(node,msg){node.setCustomValidity(msg);if(msg)alerts.push(msg)}
 function toggle(id,on){let node=input(id);node.parentElement.hidden=!on;node.required=on;node.disabled=!on;if(!on)node.setCustomValidity('')}
+if(i===9){
+let custom=input('reason').selectedIndex===5
+input('why').required=custom
+input('why').placeholder=custom?'Explain the difference in a complete sentence (required).':'Leave blank to use the wording in the preview, or replace it with your own sentence.'
+toggle('event',input('reason').selectedIndex===3);let m=input('marriage');m.disabled=input('reason').selectedIndex!==3;m.parentElement.hidden=m.disabled
+input('dob').max=today
+check(input('dob'),raw('dob')>today?'Enter a birth date that is not in the future.':'')
+let fields=Array.from(el('versions').querySelectorAll('fieldset'),row=>row.querySelector('input'))
+check(fields[0],raw('name')&&fields.every(x=>x.value.trim()===raw('name'))?'Include at least one different version of your name.':'')
+}
 if(os||travel)check(input('end'),raw('end')&&raw('end')<raw('start')?'The end date cannot precede the start date.':'')
 if(os&&i>=2)toggle('signer',!!raw('role')&&raw('role')!=='Student')
 let years=joint&&[1,3].includes(input('basis').selectedIndex),parents=joint&&[2,3].includes(input('basis').selectedIndex)
@@ -388,14 +434,28 @@ add('Signed at __________________________ on ____________________.\n\n\n________
 return
 }
 let swear=el('oath')?.selectedIndex===1
-if(os){
+if(os||i===9){
 let student=i<2||raw('role')==='Student',stateNow=raw('marital')
 let single=i===2&&student&&stateNow==='Never married'&&raw('union')==='No'&&raw('past')==='No'&&raw('dependents')==='No'
 add('PROVINCE OF ONTARIO','header')
+if(i===9){
+add('STATUTORY DECLARATION','h2')
+add('One and the Same Person','h3').className='same-title'
+add('I, '+signer+', of '+v('city')+', in the Province of Ontario, do solemnly declare that:')
+}else{
 add(i===4?'AFFIDAVIT OF OTHER FACTS':i===3?(zero?'AFFIDAVIT OF NO INCOME':'AFFIDAVIT OF INCOME'):joint?'AFFIDAVIT OF COMMON-LAW STATUS':i===2?(single?'AFFIDAVIT OF SINGLE STATUS':'AFFIDAVIT OF MARITAL STATUS'):'AFFIDAVIT OF SOLE-SUPPORT PARENT STATUS','h2')
 add('IN THE MATTER OF an application by '+v('name')+' to the Ontario Student Assistance Program (OSAP) for the '+v('year')+' study period at '+v('school')+', from '+dt('start')+' to '+dt('end')+'.').className='matter'
+}
 let statements
-if(i===4){
+if(i===9){
+let reasons=['[…]','The names differ in spelling or transliteration.','My given and family names appear in a different order or are divided differently across the records.',['The surname difference relates to […].','My surname appears differently because of my marriage.','My surname appears differently because of my divorce.','The different surnames reflect my marriage and subsequent divorce.'][input('event').selectedIndex],'At least one record shows my name as a single name.','[…]']
+statements=['My current legal name is '+signer+'. My date of birth is '+dt('dob')+'.',
+'The following documents identify me by the names shown below.',
+'Each name listed above refers to me, one and the same person.',
+finish(raw('why')||reasons[input('reason').selectedIndex]),
+...(input('marriage').disabled?[]:notes('marriage').map(finish)),
+finish('I make this declaration to explain these name differences to '+v('recipient')+' and for no improper purpose')]
+}else if(i===4){
 let subject=add('Re: '+v('subject'),'strong')
 subject.className='facts-subject'
 add('I, '+signer+', of '+v('city')+', in the Province of Ontario, '+(swear?'MAKE OATH AND SAY:':'SOLEMNLY AFFIRM AS FOLLOWS:'))
@@ -450,6 +510,15 @@ if(kids.length)statements.push('The following children of our union live with us
 statements.push(...notes('extra').map(finish),'We make this affidavit in support of the OSAP application of '+signer+' and for no improper purpose.')
 }
 statements.forEach((s,n)=>{let a=add('');a.className='item';let num=document.createElement('span');num.className='num';num.textContent=(n+1)+'.';a.append(num,s)
+if(i===9&&n===1){
+a.style.breakAfter='avoid'
+let table=add('','table'),head=table.createTHead().insertRow()
+for(let label of ['Name as recorded','Document']){let th=document.createElement('th');th.scope='col';th.textContent=label;head.append(th)}
+let body=table.createTBody()
+function pair(name,doc){let tr=body.insertRow();tr.insertCell().textContent=name;tr.insertCell().textContent=doc}
+pair(signer,v('main'))
+for(let row of el('versions').children)pair(...Array.from(row.querySelectorAll('input'),x=>x.value.trim()||'[…]'))
+}
 if(i===1&&n===4){
 a.style.breakAfter='avoid'
 let t=add('','table'),head=t.createTHead().insertRow()
@@ -458,12 +527,13 @@ let body=t.createTBody()
 for(let row of el('kids').children){let [name,dob]=row.querySelectorAll('input'),tr=body.insertRow();tr.insertCell().textContent=name.value.trim()||'[…]';tr.insertCell().textContent=date(dob.value)}
 }
 })
+if(i===9)add('And I make this solemn declaration conscientiously believing it to be true, and knowing that it is of the same force and effect as if made under oath.','section')
 let block=add('','div');block.className='joint-sign'
 let left=document.createElement('article'),right=document.createElement('section')
-left.textContent=(swear?'SWORN':'AFFIRMED')+' BEFORE ME '+(joint?'by both signers ':'')+(remote?'by live video in accordance with O. Reg. 431/20 under the Commissioners for Taking Affidavits Act on ________________.\n'+(student?'Student':'Signer')+' at ______________, Ontario.'+(joint?'\nPartner at ______________, Ontario.':'')+'\nCommissioner at __________, Ontario.':'at the ______________ of ________________________, in the Province of Ontario, on ____________________________.')
+left.textContent=(i===9?'DECLARED':swear?'SWORN':'AFFIRMED')+' BEFORE ME '+(joint?'by both signers ':'')+(remote?'by live video in accordance with O. Reg. 431/20 under the Commissioners for Taking Affidavits Act on ________________.\n'+(student?'Student':'Signer')+' at ______________, Ontario.'+(joint?'\nPartner at ______________, Ontario.':'')+'\nCommissioner at __________, Ontario.':'at the ______________ of ________________________, in the Province of Ontario, on ____________________________.')
 function line(parent,label){let s=document.createElement('span');s.textContent=label;parent.append(s)}
 
-line(right,signer+' ('+(student?'student':v('role').toLowerCase())+')');if(joint)line(right,v('partner')+' (partner)')
+line(right,signer+' ('+(i===9?'declarant':student?'student':v('role').toLowerCase())+')');if(joint)line(right,v('partner')+' (partner)')
 line(right,'Commissioner for Taking Affidavits')
 let seal=document.createElement('span');seal.className='seal';seal.textContent='Commissioner’s stamp';if(!joint)seal.style.gridColumn='2';right.append(seal)
 block.append(left,right);return
@@ -493,9 +563,9 @@ rows.forEach((row,n)=>{
 row.querySelector('legend').textContent='Child '+(n+1);
 row.querySelector('button').hidden=rows.length===1;
 });
-el('pageRule').textContent=(i0===1||i0===2||i0===3||i0===4)?'@media print{@page{size:letter;margin:18mm 20mm}body.ready #paper.sole.invitation{padding:0!important}}':'@media print{@page{size:letter;margin:0}}';
+el('pageRule').textContent=(i0===1||i0===2||i0===3||i0===4||i0===9)?'@media print{@page{size:letter;margin:18mm 20mm}body.ready #paper.sole.invitation{padding:0!important}}':'@media print{@page{size:letter;margin:0}}';
 el('dateSummary').textContent='';
-p.classList.toggle('marital',i0===2||i0===3||i0===4);p.classList.toggle('sole',i0===1||i0===2||i0===3||i0===4);p.classList.toggle('joint',i0<=4);p.classList.add('invitation');if(i0===6)draftInvitation();else draft(i0,remote);
+p.classList.toggle('marital',i0===2||i0===3||i0===4);p.classList.toggle('sole',i0===1||i0===2||i0===3||i0===4||i0===9);p.classList.toggle('joint',i0<=4||i0===9);p.classList.add('invitation');if(i0===6)draftInvitation();else draft(i0,remote);
 let ok=[...f.querySelectorAll('[required]')].every(x=>x.validity.valid&&x.value.trim())&&![...f.querySelectorAll(':invalid')].length;
 document.body.classList.toggle('ready',ok);
 el('status').textContent=ok?'Ready to print':'Unsigned draft';
