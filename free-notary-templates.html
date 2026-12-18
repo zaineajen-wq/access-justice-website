@@ -20,7 +20,13 @@
 #paper.invitation section{break-after:avoid}
 #questions small{display:block;line-height:1.5}
 @media print{@page{size:letter;margin:18mm 20mm}body.ready #paper.invitation{font:11pt/1.29 Georgia,serif;color:black;padding:15mm 20mm 16mm;box-sizing:border-box;box-decoration-break:clone;-webkit-box-decoration-break:clone}body.ready #paper.invitation header{padding-bottom:6pt}body.ready #paper.invitation p{margin:9pt 0}body.ready #viewer{position:static!important}body.ready #desk{height:auto!important}}
-</style><style id="pageRule"></style><style>#paper.invitation h2{margin:12pt 0 9pt;line-height:1.2;break-after:avoid}#paper.invitation div{padding-bottom:6mm}#kids fieldset{margin-top:15px}#paper.invitation p{white-space:pre-wrap}</style></head>
+</style><style id="pageRule"></style><style>#paper.invitation h2{margin:12pt 0 9pt;line-height:1.2;break-after:avoid}#paper.invitation div{padding-bottom:6mm}#kids fieldset{margin-top:15px}#paper.invitation p{white-space:pre-wrap}</style><style>
+#paper.invitation .joint-sign{display:grid;grid-template-columns:1.12fr 1fr;gap:6%;break-inside:avoid;margin-top:1.3em;font-size:.94em}
+#paper.invitation .joint-sign section{margin:0;min-width:0;break-after:auto}
+.joint-sign span{display:block;border-top:1px solid;margin-top:14mm;padding-top:4px}
+@media screen and (max-width:540px){#paper.invitation .joint-sign{display:block}}
+@media print{body.ready #paper.invitation:has(.joint-sign) p{margin:6pt 0}body.ready #paper.invitation:has(.joint-sign) h2{font-size:15pt}}
+</style></head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
 <header class="site-header"><div class="wrap header-inner">
@@ -106,13 +112,21 @@ field('role','Who is making this statement?',['Student','Parent','Spouse','Commo
 field('signer','Signer’s full legal name')
 }
 }
-field('address',os?'Signer’s complete home address':'Your complete home address','long')
+field('address',i===0?'Shared residential address, including municipality and postal code':os?'Signer’s complete home address':'Your complete home address','long')
 if(i===0){
 group('B · Your common-law relationship')
 field('partner','Partner’s full legal name')
 field('since','When did you begin living together continuously?','date')
-field('basis','Explain the basis for your common-law status in a full sentence','long','Describe the duration of cohabitation or shared parenthood, as applicable.')
-field('shared','Do any children of this union live with you?',['Yes','No'])
+field('city','City, town or municipality in Ontario')
+field('first','First day of classes','date')
+field('basis','Which statement applies to you?',['Three years by the first day of classes','Parents of a child together','Both'])
+let info=document.createElement('p')
+info.innerHTML='For the parent option, both of you must be natural or adoptive parents of the same child and have lived together in a spousal relationship of some permanence. <a href="https://osap.gov.on.ca/dc/POCONT1_102676" target="_blank" rel="noopener">2026–27 OSAP definition</a>'
+section.append(info)
+for(let label of ['We both have personal knowledge of the facts and live together as a couple at the shared address.','We are not married to each other and neither of us lives with another spouse or partner.','We both confirm the selected basis and are making this affidavit to support the student’s OSAP application and for no improper purpose.']){
+let l=document.createElement('label'),c=document.createElement('input');c.type='checkbox';c.required=true;l.append(c,' '+label);section.append(l)
+}
+field('shared','Do you need to list children of this union who live with you?',['Yes','No'])
 }
 if(i===1||i===2){
 group('B · Relationship status')
@@ -268,7 +282,7 @@ row.innerHTML='<legend></legend><label>Full legal name<input required maxlength=
 row.querySelector('button').onclick=()=>{row.remove();refresh()};el('kids').append(row)
 }
 el('add').onclick=()=>{addChild();refresh();el('kids').lastElementChild.querySelector('input').focus()};
-k.onchange=()=>{history.replaceState(null,'','#'+k.selectedIndex);build()};function route(){if(location.hash&&!/^#[0-8]$/.test(location.hash))return;let n=Number(location.hash.slice(1));if(Number.isInteger(n)&&n>=0&&n<9){k.selectedIndex=n;build()}}window.onhashchange=route;f.oninput=refresh;f.onchange=refresh;route();if(!q.children.length)build();
+k.onchange=()=>{history.replaceState(null,'','#'+k.selectedIndex);build()};function route(){if(location.hash&&!/^#[0-8]$/.test(location.hash))return;let n=Number(location.hash.slice(1));if(Number.isInteger(n)&&n>=0&&n<9){k.selectedIndex=n;build()}}window.onhashchange=route;f.oninput=f.onchange=e=>{if(e.target!==k)refresh()};route();if(!q.children.length)build();
 el('wipe').onclick=()=>{let previous=k.selectedIndex;f.reset();k.selectedIndex=previous;build();k.focus()};
 f.onsubmit=e=>{e.preventDefault();refresh();for(let v of f.querySelectorAll('[required]'))if(!v.value.trim()){v.value='';v.reportValidity();return}if(document.body.classList.contains('ready'))window.print()};
 function draft(i,remote){
@@ -281,7 +295,11 @@ function check(node,msg){node.setCustomValidity(msg);if(msg)alerts.push(msg)}
 function toggle(id,on){let node=input(id);node.parentElement.hidden=!on;node.required=on;node.disabled=!on;if(!on)node.setCustomValidity('')}
 if(os||travel)check(input('end'),raw('end')&&raw('end')<raw('start')?'The end date cannot precede the start date.':'')
 if(os&&i>=2)toggle('signer',!!raw('role')&&raw('role')!=='Student')
+let years=joint&&[1,3].includes(input('basis').selectedIndex),parents=joint&&[2,3].includes(input('basis').selectedIndex)
+let anniversary=joint&&raw('since')?String(Number(raw('since').slice(0,4))+3).padStart(4,'0')+raw('since').slice(4):''
 if(joint){
+check(input('basis'),years&&anniversary&&raw('first')&&anniversary>raw('first')?'The three-year anniversary falls after the first day of classes. Check your dates or confirm the applicable basis with financial aid.':'')
+check(input('first'),raw('first')&&raw('end')&&raw('first')>raw('end')?'The first day of classes cannot be after the end of the study period.':'')
 check(input('since'),raw('since')>today?'Check the cohabitation date. It cannot be in the future.':'')
 el('family').hidden=raw('shared')!=='Yes'
 if(!el('family').hidden&&!el('kids').children.length){addChild();let first=el('kids').firstElementChild;first.querySelector('legend').textContent='Child 1';first.querySelector('button').hidden=true}
@@ -328,6 +346,27 @@ add('Signed at __________________________ on ____________________.\n\n\n________
 return
 }
 let swear=el('oath')?.selectedIndex===1
+if(joint){
+add('PROVINCE OF ONTARIO','header')
+add('IN THE MATTER OF an application by '+signer+' to the Ontario Student Assistance Program (OSAP) for the '+v('year')+' study period at '+v('school')+', from '+dt('start')+' to '+dt('end')+'.')
+add('AFFIDAVIT OF COMMON-LAW STATUS','h2')
+add('We, '+signer+' and '+v('partner')+', both of '+v('city')+', in the Province of Ontario, '+(swear?'MAKE OATH AND SAY:':'SOLEMNLY AFFIRM AS FOLLOWS:'))
+let statements=['We each have personal knowledge of the facts set out in this affidavit.','We live together as a couple at '+v('address')+'.']
+let duration='We have lived together continuously in a conjugal relationship since '+dt('since')
+if(years&&anniversary&&raw('first')&&anniversary<=raw('first'))duration+=anniversary<=today?', a period of at least three years':'. By the first day of classes on '+dt('first')+', we will have lived together continuously for at least three years'
+if(parents)duration+='. Our spousal relationship is one of some permanence, and we are the natural or adoptive parents of a child together'
+statements.push(duration+'.','We are not married to each other, and neither of us is living with another spouse or partner.')
+if(kids.length)statements.push('The following children of our union live with us — '+kids.join(' '))
+statements.push(...notes('extra').map(finish),'We make this affidavit in support of the OSAP application of '+signer+' and for no improper purpose.')
+statements.forEach((s,n)=>add((n+1)+'. '+s))
+let block=add('','div');block.className='joint-sign'
+let left=document.createElement('section'),right=document.createElement('section')
+left.textContent=(swear?'SWORN':'AFFIRMED')+' BEFORE ME by both signers '+(remote?'by live video in accordance with O. Reg. 431/20 under the Commissioners for Taking Affidavits Act on ________________.\nStudent at ______________, Ontario.\nPartner at ______________, Ontario.\nCommissioner at __________, Ontario.':'at the __________ of ________________, in the Province of Ontario, on ____________________.')
+function line(parent,label){let s=document.createElement('span');s.textContent=label;parent.append(s)}
+line(left,'Commissioner for Taking Affidavits')
+line(right,signer+' (student)');line(right,v('partner')+' (partner)')
+block.append(left,right);return
+}
 add('CANADA   ·   PROVINCE OF ONTARIO','header')
 add(os?'OSAP affidavit — '+['Common-law status','Sole-support parent status','Marital status','Income',v('subject')][i]:decl?'Statutory declaration':'Affidavit','h2')
 add(os?'Ontario Student Assistance Program  ·  '+v('year'):v('subject'),'strong')
@@ -337,11 +376,6 @@ function fact(s){if(s.trim())add(++n+'. '+finish(s))}
 if(os){
 if(i>=2&&raw('role')!=='Student')fact('I am the '+v('role').toLowerCase()+' of '+v('name'))
 fact((joint?'We make':'I make')+' this affidavit in support of the application of '+v('name')+' for student assistance at '+v('school')+' for the study period from '+dt('start')+' to '+dt('end'))
-}
-if(joint){
-fact('We have lived together continuously as common-law partners since '+dt('since')+'. We currently share the residence identified above')
-fact(v('basis'))
-fact(raw('shared')==='No'?'No children of our union live with us':'Children of our union living with us — '+kids.join(' '))
 }
 if(i===1||i===2){
 let state=raw('marital')
