@@ -43,7 +43,7 @@
 #paper.sole .facts-subject~.item{orphans:2;widows:2;overflow-wrap:anywhere}
 #paper.sole .facts-subject~.item:nth-last-child(2){break-after:avoid}
 #paper .same-title{font:bold 1.08em Georgia,serif;text-align:center;margin:0 0 12pt}
-#paper .same-title~.item{overflow-wrap:anywhere}
+#paper.sole.invitation .same-title~.item{overflow-wrap:anywhere;margin:10pt 0}#paper .same-title~section{break-after:avoid}
 #versions fieldset{margin:8px 0 16px;padding:12px;border:1px solid #bac7bf;border-radius:8px}
 #versions button[hidden]{display:none}
 </style></head>
@@ -122,7 +122,10 @@ if(i===9){
 group('A · Name difference')
 field('reason','How do your names differ?',['Spelling or transliteration','Name order or division','Marriage or divorce','Single name','Other difference'])
 field('name','Current full legal name')
-field('main','Document showing your current name','text','Canadian passport')
+field('main','Main ID showing your legal name (document type only)','text','Canadian passport')
+let blank=document.createElement('label')
+blank.innerHTML='<input type="checkbox" id="idblank"> Include a blank line for the ID number only if the recipient requires it. Fill it in by hand before declaring. Do not enter the number online.'
+section.append(blank)
 field('dob','Date of birth','date')
 field('city','City, town or municipality in Ontario')
 group('B · Other names on your documents')
@@ -146,7 +149,7 @@ field('marriage','Marriage or divorce details (optional)','long','If relevant, i
 let explanations={},previousReason=''
 el('invreason').addEventListener('change',()=>{explanations[previousReason]=el('invwhy').value;previousReason=el('invreason').value;el('invwhy').value=explanations[previousReason]||''})
 field('why','Your explanation (optional unless you select Other difference)','long','Use your own words to replace the suggested explanation.')
-field('recipient','Who is requesting the declaration?','text','Name of the school, bank or government office')
+field('recipient','Who is requesting the declaration? (optional)','text','Name of the school, bank or government office')
 return
 }
 if(i!==6){
@@ -437,11 +440,11 @@ let swear=el('oath')?.selectedIndex===1
 if(os||i===9){
 let student=i<2||raw('role')==='Student',stateNow=raw('marital')
 let single=i===2&&student&&stateNow==='Never married'&&raw('union')==='No'&&raw('past')==='No'&&raw('dependents')==='No'
-add('PROVINCE OF ONTARIO','header')
+add(i===9?'CANADA\nPROVINCE OF ONTARIO':'PROVINCE OF ONTARIO','header').style.whiteSpace='pre-line'
 if(i===9){
 add('STATUTORY DECLARATION','h2')
-add('One and the Same Person','h3').className='same-title'
-add('I, '+signer+', of '+v('city')+', in the Province of Ontario, do solemnly declare that:')
+add('(ONE AND THE SAME PERSON)','h3').className='same-title'
+add('I, '+signer+', of '+v('city')+', in the Province of Ontario, SOLEMNLY DECLARE THAT:')
 }else{
 add(i===4?'AFFIDAVIT OF OTHER FACTS':i===3?(zero?'AFFIDAVIT OF NO INCOME':'AFFIDAVIT OF INCOME'):joint?'AFFIDAVIT OF COMMON-LAW STATUS':i===2?(single?'AFFIDAVIT OF SINGLE STATUS':'AFFIDAVIT OF MARITAL STATUS'):'AFFIDAVIT OF SOLE-SUPPORT PARENT STATUS','h2')
 add('IN THE MATTER OF an application by '+v('name')+' to the Ontario Student Assistance Program (OSAP) for the '+v('year')+' study period at '+v('school')+', from '+dt('start')+' to '+dt('end')+'.').className='matter'
@@ -449,12 +452,11 @@ add('IN THE MATTER OF an application by '+v('name')+' to the Ontario Student Ass
 let statements
 if(i===9){
 let reasons=['[…]','The names differ in spelling or transliteration.','My given and family names appear in a different order or are divided differently across the records.',['The surname difference relates to […].','My surname appears differently because of my marriage.','My surname appears differently because of my divorce.','The different surnames reflect my marriage and subsequent divorce.'][input('event').selectedIndex],'At least one record shows my name as a single name.','[…]']
-statements=['My current legal name is '+signer+'. My date of birth is '+dt('dob')+'.',
-'The following documents identify me by the names shown below.',
-'Each name listed above refers to me, one and the same person.',
-finish(raw('why')||reasons[input('reason').selectedIndex]),
-...(input('marriage').disabled?[]:notes('marriage').map(finish)),
-finish('I make this declaration to explain these name differences to '+v('recipient')+' and for no improper purpose')]
+statements=['My full legal name is '+signer+', as shown on my '+v('main')+(el('idblank').checked?', number\u00a0________________________':'')+'. I was born on '+dt('dob')+'.',
+'My name also appears in the following forms on the documents listed below:',
+[finish(raw('why')||reasons[input('reason').selectedIndex]),...(input('marriage').disabled?[]:notes('marriage').map(finish))].join(' '),
+'All of the names listed above refer to me. I am one and the same person.',
+'I make this declaration to confirm my identity'+(raw('recipient')?' for '+raw('recipient'):'')+', and for no improper purpose.']
 }else if(i===4){
 let subject=add('Re: '+v('subject'),'strong')
 subject.className='facts-subject'
@@ -513,10 +515,9 @@ statements.forEach((s,n)=>{let a=add('');a.className='item';let num=document.cre
 if(i===9&&n===1){
 a.style.breakAfter='avoid'
 let table=add('','table'),head=table.createTHead().insertRow()
-for(let label of ['Name as recorded','Document']){let th=document.createElement('th');th.scope='col';th.textContent=label;head.append(th)}
+for(let label of ['Name as it appears','Document']){let th=document.createElement('th');th.scope='col';th.textContent=label;head.append(th)}
 let body=table.createTBody()
 function pair(name,doc){let tr=body.insertRow();tr.insertCell().textContent=name;tr.insertCell().textContent=doc}
-pair(signer,v('main'))
 for(let row of el('versions').children)pair(...Array.from(row.querySelectorAll('input'),x=>x.value.trim()||'[…]'))
 }
 if(i===1&&n===4){
@@ -527,7 +528,10 @@ let body=t.createTBody()
 for(let row of el('kids').children){let [name,dob]=row.querySelectorAll('input'),tr=body.insertRow();tr.insertCell().textContent=name.value.trim()||'[…]';tr.insertCell().textContent=date(dob.value)}
 }
 })
-if(i===9)add('And I make this solemn declaration conscientiously believing it to be true, and knowing that it is of the same force and effect as if made under oath.','section')
+if(i===9){
+let end=add('AND I make this solemn declaration conscientiously believing it to be true, and knowing that it is of the same force and effect as if made under oath, and by virtue of the ','section')
+let act=document.createElement('em');act.textContent='Canada Evidence Act';end.append(act,'.')
+}
 let block=add('','div');block.className='joint-sign'
 let left=document.createElement('article'),right=document.createElement('section')
 left.textContent=(i===9?'DECLARED':swear?'SWORN':'AFFIRMED')+' BEFORE ME '+(joint?'by both signers ':'')+(remote?'by live video in accordance with O. Reg. 431/20 under the Commissioners for Taking Affidavits Act on ________________.\n'+(student?'Student':'Signer')+' at ______________, Ontario.'+(joint?'\nPartner at ______________, Ontario.':'')+'\nCommissioner at __________, Ontario.':'at the ______________ of ________________________, in the Province of Ontario, on ____________________________.')
