@@ -360,12 +360,12 @@ p.append(closing)
 
 function hide(){p.replaceChildren()}
 function build(){
-hide();q.replaceChildren();f.querySelectorAll('input[type=checkbox]').forEach(c=>c.checked=false);
+el('bar').querySelector('strong').textContent='Live preview';hide();q.replaceChildren();f.querySelectorAll('input[type=checkbox]').forEach(c=>c.checked=false);
 const i=k.selectedIndex;
 el('notice').innerHTML=i<5?'Follow your <a href="https://www.ontario.ca/page/osap-ontario-student-assistance-program" target="_blank" rel="noopener">OSAP</a> account and school instructions for this study year. Confirm whether an affidavit is accepted instead of, or alongside, other evidence. Both partners sign the common-law form. For income, confirm who must sign and whether an official verification form is required.':i===5?'For one consenting adult. Include only children sharing the same travel arrangements. Check who must consent and obtain all required signatures. Confirm airline, embassy, transit and destination rules. This letter cannot override a court order or guarantee travel. Consult a family lawyer about disputes or unclear orders. <a href="https://travel.gc.ca/travelling/children/consent-letter" target="_blank" rel="noopener">Canadian travel guidance</a>':i===6?'For an ordinary visitor only. Check local visa office rules, proof of status and notarization requirements. Make only promises you can keep. A letter cannot guarantee a visa or entry. Ask an authorized immigration professional for advice. <a href="https://www.canada.ca/en/immigration-refugees-citizenship/services/visit-canada/letter-invitation.html" target="_blank" rel="noopener">IRCC checklist</a>':'For one signer where the recipient accepts a general format. Do not substitute this for a prescribed court, government or other mandatory form. Confirm whether a declaration or affidavit is required.';
 if(i===8){
 el('notice').textContent='For one person making a general Ontario declaration. Check whether the recipient requires a specific form, an affidavit or supporting documents. Use the required form if one is provided. Review every statement and leave the document unsigned until you appear before the commissioner. For video appointments, confirm remote acceptance first. '
-let sample=document.createElement('a');sample.href='?example=diploma#8';sample.target='_blank';sample.rel='noopener';sample.textContent='View a fictional example in a new tab';el('notice').append(sample)
+let sample=document.createElement('a');sample.href='?example=diploma#8';sample.target='_blank';sample.rel='noopener';sample.textContent='See a completed example — lost college diploma';el('notice').append(sample)
 }
 if(i===9)el('notice').textContent='Use this to explain records that identify you by different names. It does not change your legal name or correct your records. Check whether the recipient requires a specific form, original documents, notarization or an apostille. Bring photo ID, each document listed and any instructions. Enter document types only, without ID numbers. Review the suggested explanation and replace it if needed. Leave the declaration unsigned until your appointment.'
 formFields(i);let box=el('kids');box.replaceChildren();el('family').hidden=![0,1,5].includes(i);
@@ -385,10 +385,12 @@ row.innerHTML='<legend></legend><label>Full legal name<input required maxlength=
 row.querySelector('button').onclick=()=>{row.remove();refresh()};el('kids').append(row)
 }
 el('add').onclick=()=>{addChild();refresh();el('kids').lastElementChild.querySelector('input').focus()};
-k.onchange=()=>{history.replaceState(null,'','#'+k.selectedIndex);build()};function route(){if(location.hash&&!/^#[0-9]$/.test(location.hash))return;let n=Number(location.hash.slice(1));if(Number.isInteger(n)&&n>=0&&n<k.options.length){k.selectedIndex=n;build()}}window.onhashchange=route;f.oninput=f.onchange=e=>{if(e.target!==k)refresh()};route();if(!q.children.length)build();
+k.onchange=()=>{history.replaceState(null,'','#'+k.selectedIndex);build()};function route(){if(location.hash&&!/^#[0-9]$/.test(location.hash))return;let n=Number(location.hash.slice(1));if(Number.isInteger(n)&&n>=0&&n<k.options.length){k.selectedIndex=n;build()}}window.onhashchange=route;f.oninput=f.onchange=e=>{if(e.target!==k)refresh()};if(new URLSearchParams(location.search).get('example')==='diploma'&&['#builder','#viewer',''].includes(location.hash)){k.selectedIndex=8;build()}else route();if(!q.children.length)build();
 if(k.selectedIndex===8&&new URLSearchParams(location.search).get('example')==='diploma'){
 for(let [key,value] of Object.entries({"name":"Alex Martin","city":"St. Catharines","subject":"Loss of a college diploma","recipient":"the Registrar’s Office at Example College","purpose":"I am requesting a replacement for my original diploma.","facts":"I received my diploma in Business Administration from Example College in June 2021.\nI last saw the original in a file box while packing for a move on August 14, 2026.\nAfter the move, I searched my files and unpacked boxes but could not locate the diploma.","records":"I have retained a digital copy of the diploma."}))el('inv'+key).value=value
 el('notice').textContent='Fictional example only. Choose Clear all to start your own declaration.'
+el('bar').querySelector('strong').textContent='Fictional example'
+if(location.hash==='#8')requestAnimationFrame(()=>el('viewer').scrollIntoView({block:'start'}))
 refresh()
 }
 if(k.selectedIndex===4&&new URLSearchParams(location.search).get('example')==='residence'){
