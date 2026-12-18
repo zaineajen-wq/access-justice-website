@@ -21,11 +21,17 @@
 #questions small{display:block;line-height:1.5}
 @media print{@page{size:letter;margin:18mm 20mm}body.ready #paper.invitation{font:11pt/1.29 Georgia,serif;color:black;padding:15mm 20mm 16mm;box-sizing:border-box;box-decoration-break:clone;-webkit-box-decoration-break:clone}body.ready #paper.invitation header{padding-bottom:6pt}body.ready #paper.invitation p{margin:9pt 0}body.ready #viewer{position:static!important}body.ready #desk{height:auto!important}}
 </style><style id="pageRule"></style><style>#paper.invitation h2{margin:12pt 0 9pt;line-height:1.2;break-after:avoid}#paper.invitation div{padding-bottom:6mm}#kids fieldset{margin-top:15px}#paper.invitation p{white-space:pre-wrap}</style><style>
-#paper.invitation .joint-sign{display:grid;grid-template-columns:1.12fr 1fr;gap:6%;break-inside:avoid;margin-top:1.3em;font-size:.94em}
-#paper.invitation .joint-sign section{margin:0;min-width:0;break-after:auto}
-.joint-sign span{display:block;border-top:1px solid;margin-top:14mm;padding-top:4px}
-@media screen and (max-width:540px){#paper.invitation .joint-sign{display:block}}
-@media print{body.ready #paper.invitation:has(.joint-sign) p{margin:6pt 0}body.ready #paper.invitation:has(.joint-sign) h2{font-size:15pt}}
+#paper.joint.invitation header{text-align:center;font:600 .8em Arial,sans-serif;letter-spacing:.16em;border:0;padding:0}
+#paper.joint.invitation h2{text-align:center;font:bold 1.32em Georgia,serif;letter-spacing:.025em;margin:8pt 0 14pt;border-bottom:1px solid;padding-bottom:12pt}
+#paper.joint.invitation .matter{font-size:.96em;line-height:1.4;margin:0 0 12pt;break-after:avoid}
+#paper.joint.invitation .item{padding-left:2em;text-indent:-2em;margin:8pt 0}
+.item .num{display:inline-block;text-indent:0;width:2em;font-weight:bold}
+#paper.joint.invitation .joint-sign{break-inside:avoid;border-top:1px solid #999;padding:12pt 0 0;margin:16pt 0 0;font-size:.95em;line-height:1.45}
+#paper.joint.invitation .joint-sign section{display:grid;grid-template-columns:1fr 1fr;column-gap:10%;margin:0;break-after:auto}
+.joint-sign span{display:block;border-top:1px solid;padding-top:5pt;margin-top:19mm;min-width:0}
+.joint-sign .seal{border:0;text-align:center;color:#525252;font:italic .94em Georgia,serif}
+@media screen and (max-width:540px){#paper.joint.invitation .joint-sign section{display:block}}
+@media print{body.ready #paper.joint.invitation{padding:21mm 22mm 14mm;font:12pt/1.4 "Times New Roman",serif}body.ready #paper.joint.invitation .item{margin:9pt 0}body.ready #paper.joint.invitation h2{font-size:17pt}body.ready #paper.joint.invitation .joint-sign{padding-bottom:3mm}}
 </style></head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
@@ -348,8 +354,8 @@ return
 let swear=el('oath')?.selectedIndex===1
 if(joint){
 add('PROVINCE OF ONTARIO','header')
-add('IN THE MATTER OF an application by '+signer+' to the Ontario Student Assistance Program (OSAP) for the '+v('year')+' study period at '+v('school')+', from '+dt('start')+' to '+dt('end')+'.')
 add('AFFIDAVIT OF COMMON-LAW STATUS','h2')
+add('IN THE MATTER OF an application by '+signer+' to the Ontario Student Assistance Program (OSAP) for the '+v('year')+' study period at '+v('school')+', from '+dt('start')+' to '+dt('end')+'.').className='matter'
 add('We, '+signer+' and '+v('partner')+', both of '+v('city')+', in the Province of Ontario, '+(swear?'MAKE OATH AND SAY:':'SOLEMNLY AFFIRM AS FOLLOWS:'))
 let statements=['We each have personal knowledge of the facts set out in this affidavit.','We live together as a couple at '+v('address')+'.']
 let duration='We have lived together continuously in a conjugal relationship since '+dt('since')
@@ -358,13 +364,15 @@ if(parents)duration+='. Our spousal relationship is one of some permanence, and 
 statements.push(duration+'.','We are not married to each other, and neither of us is living with another spouse or partner.')
 if(kids.length)statements.push('The following children of our union live with us — '+kids.join(' '))
 statements.push(...notes('extra').map(finish),'We make this affidavit in support of the OSAP application of '+signer+' and for no improper purpose.')
-statements.forEach((s,n)=>add((n+1)+'. '+s))
+statements.forEach((s,n)=>{let a=add('');a.className='item';let num=document.createElement('span');num.className='num';num.textContent=(n+1)+'.';a.append(num,s)})
 let block=add('','div');block.className='joint-sign'
-let left=document.createElement('section'),right=document.createElement('section')
-left.textContent=(swear?'SWORN':'AFFIRMED')+' BEFORE ME by both signers '+(remote?'by live video in accordance with O. Reg. 431/20 under the Commissioners for Taking Affidavits Act on ________________.\nStudent at ______________, Ontario.\nPartner at ______________, Ontario.\nCommissioner at __________, Ontario.':'at the __________ of ________________, in the Province of Ontario, on ____________________.')
+let left=document.createElement('article'),right=document.createElement('section')
+left.textContent=(swear?'SWORN':'AFFIRMED')+' BEFORE ME by both signers '+(remote?'by live video in accordance with O. Reg. 431/20 under the Commissioners for Taking Affidavits Act on ________________.\nStudent at ______________, Ontario.\nPartner at ______________, Ontario.\nCommissioner at __________, Ontario.':'at the ______________ of ________________________, in the Province of Ontario, on ____________________________.')
 function line(parent,label){let s=document.createElement('span');s.textContent=label;parent.append(s)}
-line(left,'Commissioner for Taking Affidavits')
+
 line(right,signer+' (student)');line(right,v('partner')+' (partner)')
+line(right,'Commissioner for Taking Affidavits')
+let seal=document.createElement('span');seal.className='seal';seal.textContent='Commissioner’s stamp';right.append(seal)
 block.append(left,right);return
 }
 add('CANADA   ·   PROVINCE OF ONTARIO','header')
@@ -405,7 +413,7 @@ row.querySelector('button').hidden=rows.length===1;
 });
 el('pageRule').textContent='@media print{@page{size:letter;margin:0}}';
 el('dateSummary').textContent='';
-p.classList.add('invitation');if(i0===6)draftInvitation();else draft(i0,remote);
+p.classList.toggle('joint',i0===0);p.classList.add('invitation');if(i0===6)draftInvitation();else draft(i0,remote);
 let ok=[...f.querySelectorAll('[required]')].every(x=>x.validity.valid&&x.value.trim())&&![...f.querySelectorAll(':invalid')].length;
 document.body.classList.toggle('ready',ok);
 el('status').textContent=ok?'Ready to print':'Unsigned draft';
