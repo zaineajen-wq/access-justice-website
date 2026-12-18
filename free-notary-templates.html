@@ -46,6 +46,11 @@
 #paper.sole.invitation .same-title~.item{overflow-wrap:anywhere;margin:10pt 0}#paper .same-title~section{break-after:avoid}
 #versions fieldset{margin:8px 0 16px;padding:12px;border:1px solid #bac7bf;border-radius:8px}
 #versions button[hidden]{display:none}
+#paper.sole.invitation .general-matter{padding:0;font:bold 1.05em/1.35 Georgia,serif;margin:0 0 13pt;break-after:avoid;overflow-wrap:anywhere}
+#paper.sole.invitation .general-matter~.item{margin:9pt 0;overflow-wrap:anywhere;orphans:2;widows:2}
+#paper .general-close{break-after:avoid;break-inside:avoid;margin:13pt 0 0}
+#paper .general-matter~.item:nth-last-child(3){break-after:avoid}
+#paper .general-matter~.joint-sign span{overflow-wrap:anywhere}
 </style></head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
@@ -150,6 +155,26 @@ let explanations={},previousReason=''
 el('invreason').addEventListener('change',()=>{explanations[previousReason]=el('invwhy').value;previousReason=el('invreason').value;el('invwhy').value=explanations[previousReason]||''})
 field('why','Your explanation (optional unless you select Other difference)','long','Use your own words to replace the suggested explanation.')
 field('recipient','Who is requesting the declaration? (optional)','text','Name of the school, bank or government office')
+return
+}
+if(i===8){
+group('A · About you')
+field('name','Your full legal name')
+field('city','City, town or municipality in Ontario')
+field('address','Full residential address (optional)','long','Include only if requested.')
+field('capacity','Your role or connection to the matter (optional)','long','Write a complete sentence, such as “I am the owner of the property.”')
+group('B · Subject and purpose')
+field('subject','What is the declaration about?','text','Loss of a college diploma')
+field('recipient','Recipient or requesting organization (optional)','text','Name of the office or organization')
+field('purpose','Why are you making this declaration?','long','Write a complete sentence explaining what you need to confirm.')
+group('C · Facts you know personally')
+let help=document.createElement('p')
+help.textContent='Start with what happened, where and when. Describe what you did next. Press Enter after each fact. The preview adds the numbers for you.'
+section.append(help)
+field('facts','Your facts in date order, one per line','long','Use your own words. Leave out guesses and information you cannot confirm.')
+el('invfacts').rows=7;el('invfacts').maxLength=6000
+field('records','Supporting documents (optional)','long','Describe each relevant record in a full sentence. Only say it is attached if you are attaching it.')
+field('extra','Other relevant facts (optional)','long','One sentence per line.')
 return
 }
 if(i!==6){
@@ -338,6 +363,10 @@ function build(){
 hide();q.replaceChildren();f.querySelectorAll('input[type=checkbox]').forEach(c=>c.checked=false);
 const i=k.selectedIndex;
 el('notice').innerHTML=i<5?'Follow your <a href="https://www.ontario.ca/page/osap-ontario-student-assistance-program" target="_blank" rel="noopener">OSAP</a> account and school instructions for this study year. Confirm whether an affidavit is accepted instead of, or alongside, other evidence. Both partners sign the common-law form. For income, confirm who must sign and whether an official verification form is required.':i===5?'For one consenting adult. Include only children sharing the same travel arrangements. Check who must consent and obtain all required signatures. Confirm airline, embassy, transit and destination rules. This letter cannot override a court order or guarantee travel. Consult a family lawyer about disputes or unclear orders. <a href="https://travel.gc.ca/travelling/children/consent-letter" target="_blank" rel="noopener">Canadian travel guidance</a>':i===6?'For an ordinary visitor only. Check local visa office rules, proof of status and notarization requirements. Make only promises you can keep. A letter cannot guarantee a visa or entry. Ask an authorized immigration professional for advice. <a href="https://www.canada.ca/en/immigration-refugees-citizenship/services/visit-canada/letter-invitation.html" target="_blank" rel="noopener">IRCC checklist</a>':'For one signer where the recipient accepts a general format. Do not substitute this for a prescribed court, government or other mandatory form. Confirm whether a declaration or affidavit is required.';
+if(i===8){
+el('notice').textContent='For one person making a general Ontario declaration. Check whether the recipient requires a specific form, an affidavit or supporting documents. Use the required form if one is provided. Review every statement and leave the document unsigned until you appear before the commissioner. For video appointments, confirm remote acceptance first. '
+let sample=document.createElement('a');sample.href='?example=diploma#8';sample.target='_blank';sample.rel='noopener';sample.textContent='View a fictional example in a new tab';el('notice').append(sample)
+}
 if(i===9)el('notice').textContent='Use this to explain records that identify you by different names. It does not change your legal name or correct your records. Check whether the recipient requires a specific form, original documents, notarization or an apostille. Bring photo ID, each document listed and any instructions. Enter document types only, without ID numbers. Review the suggested explanation and replace it if needed. Leave the declaration unsigned until your appointment.'
 formFields(i);let box=el('kids');box.replaceChildren();el('family').hidden=![0,1,5].includes(i);
 el('mode').selectedIndex=0;el('modeLabel').hidden=i===5||i===6;
@@ -357,6 +386,11 @@ row.querySelector('button').onclick=()=>{row.remove();refresh()};el('kids').appe
 }
 el('add').onclick=()=>{addChild();refresh();el('kids').lastElementChild.querySelector('input').focus()};
 k.onchange=()=>{history.replaceState(null,'','#'+k.selectedIndex);build()};function route(){if(location.hash&&!/^#[0-9]$/.test(location.hash))return;let n=Number(location.hash.slice(1));if(Number.isInteger(n)&&n>=0&&n<k.options.length){k.selectedIndex=n;build()}}window.onhashchange=route;f.oninput=f.onchange=e=>{if(e.target!==k)refresh()};route();if(!q.children.length)build();
+if(k.selectedIndex===8&&new URLSearchParams(location.search).get('example')==='diploma'){
+for(let [key,value] of Object.entries({"name":"Alex Martin","city":"St. Catharines","subject":"Loss of a college diploma","recipient":"the Registrar’s Office at Example College","purpose":"I am requesting a replacement for my original diploma.","facts":"I received my diploma in Business Administration from Example College in June 2021.\nI last saw the original in a file box while packing for a move on August 14, 2026.\nAfter the move, I searched my files and unpacked boxes but could not locate the diploma.","records":"I have retained a digital copy of the diploma."}))el('inv'+key).value=value
+el('notice').textContent='Fictional example only. Choose Clear all to start your own declaration.'
+refresh()
+}
 if(k.selectedIndex===4&&new URLSearchParams(location.search).get('example')==='residence'){
 for(let [key,value] of Object.entries({"name":"Alex Martin","school":"Niagara College","year":"2026–27","start":"2026-09-08","end":"2027-04-29","role":"Student","address":"23 Sample Lane, St. Catharines, Ontario L2R 1A1","city":"St. Catharines","subject":"Change of residence","recipient":"the Financial Aid Office at Niagara College","purpose":"I am confirming the date I moved to my current address.","facts":"I lived at 12 Example Street in Welland, Ontario, until August 31, 2026.\nOn September 1, 2026, I moved to the St. Catharines address listed above."}))el('inv'+key).value=value
 el('oath').selectedIndex=1
@@ -437,20 +471,27 @@ add('Signed at __________________________ on ____________________.\n\n\n________
 return
 }
 let swear=el('oath')?.selectedIndex===1
-if(os||i===9){
+if(os||decl||i===9){
 let student=i<2||raw('role')==='Student',stateNow=raw('marital')
 let single=i===2&&student&&stateNow==='Never married'&&raw('union')==='No'&&raw('past')==='No'&&raw('dependents')==='No'
-add(i===9?'CANADA\nPROVINCE OF ONTARIO':'PROVINCE OF ONTARIO','header').style.whiteSpace='pre-line'
-if(i===9){
+add(decl||i===9?'CANADA\nPROVINCE OF ONTARIO':'PROVINCE OF ONTARIO','header').style.whiteSpace='pre-line'
+if(decl||i===9){
 add('STATUTORY DECLARATION','h2')
-add('(ONE AND THE SAME PERSON)','h3').className='same-title'
+if(decl)add('IN THE MATTER OF '+v('subject'),'div').className='general-matter'
+else add('(ONE AND THE SAME PERSON)','h3').className='same-title'
 add('I, '+signer+', of '+v('city')+', in the Province of Ontario, SOLEMNLY DECLARE THAT:')
 }else{
 add(i===4?'AFFIDAVIT OF OTHER FACTS':i===3?(zero?'AFFIDAVIT OF NO INCOME':'AFFIDAVIT OF INCOME'):joint?'AFFIDAVIT OF COMMON-LAW STATUS':i===2?(single?'AFFIDAVIT OF SINGLE STATUS':'AFFIDAVIT OF MARITAL STATUS'):'AFFIDAVIT OF SOLE-SUPPORT PARENT STATUS','h2')
 add('IN THE MATTER OF an application by '+v('name')+' to the Ontario Student Assistance Program (OSAP) for the '+v('year')+' study period at '+v('school')+', from '+dt('start')+' to '+dt('end')+'.').className='matter'
 }
 let statements
-if(i===9){
+if(decl){
+let list=id=>notes(id).map(x=>finish(x.replace(/^\d+[.)]\s+/,'')))
+statements=['I have personal knowledge of the facts set out in this declaration.',
+...(raw('address')?[finish('I live at '+v('address'))]:[]),...list('capacity'),
+...(raw('recipient')?[finish('I make this declaration for submission to '+v('recipient'))]:[]),
+finish(v('purpose')),...(raw('facts')?list('facts'):['[…]']),...list('records'),...list('extra')]
+}else if(i===9){
 let reasons=['[…]','The names differ in spelling or transliteration.','My given and family names appear in a different order or are divided differently across the records.',['The surname difference relates to […].','My surname appears differently because of my marriage.','My surname appears differently because of my divorce.','The different surnames reflect my marriage and subsequent divorce.'][input('event').selectedIndex],'At least one record shows my name as a single name.','[…]']
 statements=['My full legal name is '+signer+', as shown on my '+v('main')+(el('idblank').checked?', number\u00a0________________________':'')+'. I was born on '+dt('dob')+'.',
 'My name also appears in the following forms on the documents listed below:',
@@ -528,16 +569,17 @@ let body=t.createTBody()
 for(let row of el('kids').children){let [name,dob]=row.querySelectorAll('input'),tr=body.insertRow();tr.insertCell().textContent=name.value.trim()||'[…]';tr.insertCell().textContent=date(dob.value)}
 }
 })
+if(decl)add('AND I make this solemn declaration conscientiously believing it to be true, and knowing that it is of the same force and effect as if made under oath.','section').className='general-close'
 if(i===9){
 let end=add('AND I make this solemn declaration conscientiously believing it to be true, and knowing that it is of the same force and effect as if made under oath, and by virtue of the ','section')
 let act=document.createElement('em');act.textContent='Canada Evidence Act';end.append(act,'.')
 }
 let block=add('','div');block.className='joint-sign'
 let left=document.createElement('article'),right=document.createElement('section')
-left.textContent=(i===9?'DECLARED':swear?'SWORN':'AFFIRMED')+' BEFORE ME '+(joint?'by both signers ':'')+(remote?'by live video in accordance with O. Reg. 431/20 under the Commissioners for Taking Affidavits Act on ________________.\n'+(student?'Student':'Signer')+' at ______________, Ontario.'+(joint?'\nPartner at ______________, Ontario.':'')+'\nCommissioner at __________, Ontario.':'at the ______________ of ________________________, in the Province of Ontario, on ____________________________.')
+left.textContent=(decl||i===9?'DECLARED':swear?'SWORN':'AFFIRMED')+' BEFORE ME '+(joint?'by both signers ':'')+(remote?'by live video in accordance with O. Reg. 431/20 under the Commissioners for Taking Affidavits Act on ________________.\n'+(student?'Student':'Signer')+' at ______________, Ontario.'+(joint?'\nPartner at ______________, Ontario.':'')+'\nCommissioner at __________, Ontario.':'at the ______________ of ________________________, in the Province of Ontario, on ____________________________.')
 function line(parent,label){let s=document.createElement('span');s.textContent=label;parent.append(s)}
 
-line(right,signer+' ('+(i===9?'declarant':student?'student':v('role').toLowerCase())+')');if(joint)line(right,v('partner')+' (partner)')
+line(right,signer+' ('+(decl||i===9?'declarant':student?'student':v('role').toLowerCase())+')');if(joint)line(right,v('partner')+' (partner)')
 line(right,'Commissioner for Taking Affidavits')
 let seal=document.createElement('span');seal.className='seal';seal.textContent='Commissioner’s stamp';if(!joint)seal.style.gridColumn='2';right.append(seal)
 block.append(left,right);return
@@ -556,7 +598,7 @@ fact((joint?'We make':'I make')+' this affidavit in support of the application o
 
 if(i>=7){fact('I make this '+(decl?'declaration':'affidavit')+' for submission to '+v('recipient'));fact(v('purpose'));notes('facts').forEach(fact);notes('records').forEach(fact)}
 notes('extra').forEach(fact)
-if(decl)add('And I make this solemn declaration conscientiously believing it to be true, and knowing that it is of the same force and effect as if made under oath.','section')
+
 add((decl?'Declared':swear?'Sworn':'Affirmed')+' before me by '+signer+(joint?' and '+v('partner'):'')+(remote?' by live video in accordance with O. Reg. 431/20 under the Commissioners for Taking Affidavits Act on ____________________.\nSigner located at ______________________, Ontario.'+(joint?'\nPartner located at _____________________, Ontario.':'')+'\nCommissioner located at _____________________, Ontario.':' in person at ______________________, Ontario, on ____________________.')+'\n\n\n______________________________   '+(decl?'Declarant':joint?'Student':'Deponent')+' signature'+(joint?'\n\n\n______________________________   Partner signature':'')+'\n\n\n______________________________   Commissioner for taking affidavits\n\nPrinted name, authority and stamp','div')
 }
 
@@ -567,9 +609,9 @@ rows.forEach((row,n)=>{
 row.querySelector('legend').textContent='Child '+(n+1);
 row.querySelector('button').hidden=rows.length===1;
 });
-el('pageRule').textContent=(i0===1||i0===2||i0===3||i0===4||i0===9)?'@media print{@page{size:letter;margin:18mm 20mm}body.ready #paper.sole.invitation{padding:0!important}}':'@media print{@page{size:letter;margin:0}}';
+el('pageRule').textContent=(i0===1||i0===2||i0===3||i0===4||i0===8||i0===9)?'@media print{@page{size:letter;margin:18mm 20mm}body.ready #paper.sole.invitation{padding:0!important}}':'@media print{@page{size:letter;margin:0}}';
 el('dateSummary').textContent='';
-p.classList.toggle('marital',i0===2||i0===3||i0===4);p.classList.toggle('sole',i0===1||i0===2||i0===3||i0===4||i0===9);p.classList.toggle('joint',i0<=4||i0===9);p.classList.add('invitation');if(i0===6)draftInvitation();else draft(i0,remote);
+p.classList.toggle('marital',i0===2||i0===3||i0===4||i0===8);p.classList.toggle('sole',i0===1||i0===2||i0===3||i0===4||i0===8||i0===9);p.classList.toggle('joint',i0<=4||i0===8||i0===9);p.classList.add('invitation');if(i0===6)draftInvitation();else draft(i0,remote);
 let ok=[...f.querySelectorAll('[required]')].every(x=>x.validity.valid&&x.value.trim())&&![...f.querySelectorAll(':invalid')].length;
 document.body.classList.toggle('ready',ok);
 el('status').textContent=ok?'Ready to print':'Unsigned draft';
