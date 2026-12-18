@@ -76,7 +76,7 @@
 @media(max-width:850px){#desk{display:block}#viewer{position:static;margin-top:16px;scroll-margin-top:95px}#paper{max-height:none}#back{display:block;position:fixed;bottom:0;left:0;right:0;z-index:1000;background:#203327;color:white;padding:12px;text-align:center}#back a{color:white;margin:6px}body{padding-bottom:64px}html{scroll-padding-bottom:70px}#builder{padding:15px}}
 @media print{body:not(.ready)>*{display:none!important}body:not(.ready):before{content:"Complete all required fields and confirmations before printing."}body.ready #osap .wrap>#desk{display:block!important}#desk,#viewer{padding:0;margin:0;position:static;background:white}#builder,#bar,.tools,#back{display:none!important}#paper{max-height:none;overflow:visible;box-shadow:none;font-size:12pt}}
 </style><div id="back"><a href="#viewer">View draft ↓</a> · <a href="tel:+19053253771">Call to book</a></div><div id="desk"><form id="builder" autocomplete="off" spellcheck="false">
-<label>1 · Choose your template<select id="kind"><option>OSAP · Common-law status</option><option>OSAP · Sole-support parent</option><option>OSAP · Marital status / Single status</option><option>OSAP · Income</option><option>OSAP · Other facts</option><option>Child travel consent</option><option>Visitor invitation to Canada</option><option>General affidavit</option><option>Statutory declaration</option></select></label>
+<label>1 · Choose your template<select id="kind"><option>OSAP · Common-law status</option><option>OSAP · Sole-support parent</option><option>OSAP · Marital status / Single status</option><option>OSAP · Income / No income</option><option>OSAP · Other facts</option><option>Child travel consent</option><option>Visitor invitation to Canada</option><option>General affidavit</option><option>Statutory declaration</option></select></label>
 <label id="modeLabel">Signing appointment<select id="mode"><option>In person · Niagara</option><option>By video · Ontario</option></select></label><p id="notice"></p>
 <h3>2 · Enter your details</h3>
 <p>Use your own words and facts you know personally. No SIN, passport or account numbers. Changing templates clears your answers.</p>
@@ -164,12 +164,15 @@ if(i===3){
 group('B · Income for the requested tax year')
 field('tax','Tax year','text','2025')
 el('invtax').pattern='[1-9][0-9]{3}'
-field('country','Country or countries of residence that year')
+field('city','Signer’s city, town or municipality in Ontario')
+field('country','Where did you live during the tax year? Include each city, country and date range, both inside and outside Canada.','long','Toronto, Canada, from January 1 to December 31')
 field('category','Income covered by this statement',['No income','Foreign income','Canadian non-taxable income','Other or combined income'])
 field('source','List each source, amount and currency in complete sentences','long')
 field('amount','Total amount, including currency and basis','text','CAD 4,000 gross')
-field('why','Why did you have no income?','long')
-field('support','How did you cover your living expenses?','long')
+field('why','Why did you have no income? Complete “I had no income because…”','long','Explain your circumstances in your own words.')
+field('filing','Did you file a Canadian income tax return for that year?',['Yes','No'])
+field('reason','Why did you not file? Do not enter your SIN.','long','Write a complete sentence.')
+field('support','How were your day-to-day costs paid? Use complete sentences.','long')
 field('evidence','Supporting records or reason records are unavailable (optional)','long')
 }
 if(i===4||i>=7){
@@ -297,7 +300,10 @@ formFields(i);let box=el('kids');box.replaceChildren();el('family').hidden=![0,1
 el('mode').selectedIndex=0;el('modeLabel').hidden=i===5||i===6;
 el('mode').disabled=i===5||i===6;
 if(i===1||i===5)addChild();
-if(i===3)el('notice').append(' For foreign or Canadian non-taxable income, check the OSAP income verification form for your specific year and signer. This affidavit does not replace a required form.')
+if(i===3){
+let link=document.createElement('a');link.href='https://osap.gov.on.ca/prdosapconsum/groups/forms/documents/forms/pocont1_108114.pdf';link.target='_blank';link.rel='noopener';link.textContent='2026–27 OSAP Student Income Verification form'
+el('notice').append(' Use the form required for your year and signer. For Part 3 of the ',link,', submit the completed form with your affidavit unless an alternative applies. Check the form for additional evidence and income definitions. No employment does not necessarily mean no income. Do not enter a SIN here.')
+}
 if(i<5||i===7){let l=document.createElement('label');l.innerHTML='Choose your oath or affirmation<select id="oath"><option>Affirm (non-religious)</option><option>Swear (religious oath)</option></select>';q.append(l)}
 refresh()
 }
@@ -338,7 +344,7 @@ if(i===1)toggle('details',input('support').selectedIndex===2)
 if(i===1)check(input('union'),raw('union')==='Yes'?'This template describes a sole-support parent. Confirm the correct form with financial aid.':'')
 }
 let zero=raw('category')==='No income',alone=raw('travel')==='Without an accompanying adult'
-if(i===3){check(input('tax'),raw('tax')&&(!/^[1-9][0-9]{3}$/.test(raw('tax'))||+raw('tax')>+today.slice(0,4))?'Enter the requested four-digit tax year, no later than this year.':'');for(let id of ['source','amount'])toggle(id,!zero);for(let id of ['why','support'])toggle(id,zero)}
+if(i===3){check(input('tax'),raw('tax')&&(!/^[1-9][0-9]{3}$/.test(raw('tax'))||+raw('tax')>+today.slice(0,4))?'Enter the requested four-digit tax year, no later than this year.':'');for(let id of ['source','amount'])toggle(id,!zero);for(let id of ['why','support','filing'])toggle(id,zero);toggle('reason',zero&&raw('filing')==='No')}
 if(travel){
 for(let id of ['adult','relation','contact'])toggle(id,!alone)
 if(raw('start')&&raw('start')<today)alerts.push('Departure is in the past. Check your trip dates.')
@@ -372,14 +378,27 @@ add('Signed at __________________________ on ____________________.\n\n\n________
 return
 }
 let swear=el('oath')?.selectedIndex===1
-if(joint||i===1||i===2){
-let student=i!==2||raw('role')==='Student',stateNow=raw('marital')
+if(joint||i===1||i===2||i===3){
+let student=i<2||raw('role')==='Student',stateNow=raw('marital')
 let single=i===2&&student&&stateNow==='Never married'&&raw('union')==='No'&&raw('past')==='No'&&raw('dependents')==='No'
 add('PROVINCE OF ONTARIO','header')
-add(joint?'AFFIDAVIT OF COMMON-LAW STATUS':i===2?(single?'AFFIDAVIT OF SINGLE STATUS':'AFFIDAVIT OF MARITAL STATUS'):'AFFIDAVIT OF SOLE-SUPPORT PARENT STATUS','h2')
+add(i===3?(zero?'AFFIDAVIT OF NO INCOME':'AFFIDAVIT OF INCOME'):joint?'AFFIDAVIT OF COMMON-LAW STATUS':i===2?(single?'AFFIDAVIT OF SINGLE STATUS':'AFFIDAVIT OF MARITAL STATUS'):'AFFIDAVIT OF SOLE-SUPPORT PARENT STATUS','h2')
 add('IN THE MATTER OF an application by '+v('name')+' to the Ontario Student Assistance Program (OSAP) for the '+v('year')+' study period at '+v('school')+', from '+dt('start')+' to '+dt('end')+'.').className='matter'
 let statements
-if(i===2){
+if(i===3){
+let tax=v('tax')
+add('I, '+signer+', of '+v('city')+', in the Province of Ontario, '+(swear?'MAKE OATH AND SAY:':'SOLEMNLY AFFIRM AS FOLLOWS:'))
+statements=[
+(student?'I am the applicant for OSAP funding':'I am the '+v('role').toLowerCase()+' of '+v('name')+', the OSAP applicant')+', and I have personal knowledge of the facts in this affidavit.',
+finish('I live at '+v('address')),
+finish('During '+tax+', I lived in '+v('country'))]
+if(zero){
+let why=v('why').replace(/^I (?:had|received) no income because\s+/i,'')
+statements.push('I had no income from any source in '+tax+'.',finish('I had no income because '+why),finish('My day-to-day living costs during '+tax+' were paid as follows: '+v('support')))
+if(raw('filing')==='No')statements.push(finish('I did not file a Canadian income tax return for '+tax+'. '+v('reason')))
+}else statements.push('This statement concerns '+v('category').toLowerCase()+' for '+tax+'.',finish(v('source')),finish('The total I am reporting is '+v('amount')))
+statements.push(...notes('evidence').map(finish),...notes('extra').map(finish),'I make this affidavit in support of '+(student?'my OSAP application':'the OSAP application of '+v('name'))+' and for no improper purpose.')
+}else if(i===2){
 add('I, '+signer+', of '+v('city')+', in the Province of Ontario, '+(swear?'MAKE OATH AND SAY:':'SOLEMNLY AFFIRM AS FOLLOWS:'))
 statements=[
 (student?'I am the applicant for OSAP funding':'I am the '+v('role').toLowerCase()+' of '+v('name')+', the OSAP applicant')+', and I have personal knowledge of the facts in this affidavit.',
@@ -438,12 +457,7 @@ if(i>=2&&raw('role')!=='Student')fact('I am the '+v('role').toLowerCase()+' of '
 fact((joint?'We make':'I make')+' this affidavit in support of the application of '+v('name')+' for student assistance at '+v('school')+' for the study period from '+dt('start')+' to '+dt('end'))
 }
 
-if(i===3){
-fact('During the '+v('tax')+' tax year, I resided in '+v('country'))
-if(zero){fact('I received no income during that tax year');fact(v('why'));fact(v('support'))}
-else{fact('This statement concerns '+v('category').toLowerCase()+' for that tax year');fact(v('source'));fact('The total I am reporting is '+v('amount'))}
-notes('evidence').forEach(fact)
-}
+
 if(i===4||i>=7){fact('I make this '+(decl?'declaration':'affidavit')+' for submission to '+v('recipient'));fact(v('purpose'));notes('facts').forEach(fact);notes('records').forEach(fact)}
 notes('extra').forEach(fact)
 if(decl)add('And I make this solemn declaration conscientiously believing it to be true, and knowing that it is of the same force and effect as if made under oath.','section')
@@ -457,9 +471,9 @@ rows.forEach((row,n)=>{
 row.querySelector('legend').textContent='Child '+(n+1);
 row.querySelector('button').hidden=rows.length===1;
 });
-el('pageRule').textContent=(i0===1||i0===2)?'@media print{@page{size:letter;margin:18mm 20mm}body.ready #paper.sole.invitation{padding:0!important}}':'@media print{@page{size:letter;margin:0}}';
+el('pageRule').textContent=(i0===1||i0===2||i0===3)?'@media print{@page{size:letter;margin:18mm 20mm}body.ready #paper.sole.invitation{padding:0!important}}':'@media print{@page{size:letter;margin:0}}';
 el('dateSummary').textContent='';
-p.classList.toggle('marital',i0===2);p.classList.toggle('sole',i0===1||i0===2);p.classList.toggle('joint',i0<=2);p.classList.add('invitation');if(i0===6)draftInvitation();else draft(i0,remote);
+p.classList.toggle('marital',i0===2||i0===3);p.classList.toggle('sole',i0===1||i0===2||i0===3);p.classList.toggle('joint',i0<=3);p.classList.add('invitation');if(i0===6)draftInvitation();else draft(i0,remote);
 let ok=[...f.querySelectorAll('[required]')].every(x=>x.validity.valid&&x.value.trim())&&![...f.querySelectorAll(':invalid')].length;
 document.body.classList.toggle('ready',ok);
 el('status').textContent=ok?'Ready to print':'Unsigned draft';
