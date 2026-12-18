@@ -39,6 +39,9 @@
 #paper.sole .seal{margin-top:9mm}
 @media print{body.ready #paper.sole.invitation{padding:17mm 20mm 12mm;font:11.5pt/1.35 "Times New Roman",serif}body.ready #paper.sole.invitation .item{margin:7pt 0}body.ready #paper.sole.invitation h2{font-size:15pt}#paper.sole .joint-sign span:not(.seal){margin-top:19mm}}
 @media print{body.ready #paper.sole.marital.invitation{font:12pt/1.45 "Times New Roman",serif}body.ready #paper.sole.marital.invitation .item{margin:11pt 0}body.ready #paper.sole.marital.invitation h2{font-size:17pt}#paper.sole.marital .seal{margin-top:15mm}}
+#paper.sole .facts-subject{font-size:1em;border:0;margin:0 0 10pt;padding:0;overflow-wrap:anywhere}
+#paper.sole .facts-subject~.item{orphans:2;widows:2;overflow-wrap:anywhere}
+#paper.sole .facts-subject~.item:nth-last-child(2){break-after:avoid}
 </style></head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
@@ -177,6 +180,7 @@ field('evidence','Supporting records or reason records are unavailable (optional
 }
 if(i===4||i>=7){
 group('B · Statement of facts')
+if(i===4)field('city','Signer’s city, town or municipality in Ontario')
 field('subject','Subject of the statement')
 field('recipient','Recipient or requesting organization')
 field('purpose','Why are you making this statement?','long','Write a complete sentence.')
@@ -314,6 +318,12 @@ row.querySelector('button').onclick=()=>{row.remove();refresh()};el('kids').appe
 }
 el('add').onclick=()=>{addChild();refresh();el('kids').lastElementChild.querySelector('input').focus()};
 k.onchange=()=>{history.replaceState(null,'','#'+k.selectedIndex);build()};function route(){if(location.hash&&!/^#[0-8]$/.test(location.hash))return;let n=Number(location.hash.slice(1));if(Number.isInteger(n)&&n>=0&&n<9){k.selectedIndex=n;build()}}window.onhashchange=route;f.oninput=f.onchange=e=>{if(e.target!==k)refresh()};route();if(!q.children.length)build();
+if(k.selectedIndex===4&&new URLSearchParams(location.search).get('example')==='residence'){
+for(let [key,value] of Object.entries({"name":"Alex Martin","school":"Niagara College","year":"2026–27","start":"2026-09-08","end":"2027-04-29","role":"Student","address":"23 Sample Lane, St. Catharines, Ontario L2R 1A1","city":"St. Catharines","subject":"Change of residence","recipient":"the Financial Aid Office at Niagara College","purpose":"I am confirming the date I moved to my current address.","facts":"I lived at 12 Example Street in Welland, Ontario, until August 31, 2026.\nOn September 1, 2026, I moved to the St. Catharines address listed above."}))el('inv'+key).value=value
+el('oath').selectedIndex=1
+el('notice').prepend('Fictional example only. Select Clear all before entering your own details. ')
+refresh()
+}
 el('wipe').onclick=()=>{let previous=k.selectedIndex;f.reset();k.selectedIndex=previous;build();k.focus()};
 f.onsubmit=e=>{e.preventDefault();refresh();for(let v of f.querySelectorAll('[required]'))if(!v.value.trim()){v.value='';v.reportValidity();return}if(document.body.classList.contains('ready'))window.print()};
 function draft(i,remote){
@@ -378,14 +388,26 @@ add('Signed at __________________________ on ____________________.\n\n\n________
 return
 }
 let swear=el('oath')?.selectedIndex===1
-if(joint||i===1||i===2||i===3){
+if(os){
 let student=i<2||raw('role')==='Student',stateNow=raw('marital')
 let single=i===2&&student&&stateNow==='Never married'&&raw('union')==='No'&&raw('past')==='No'&&raw('dependents')==='No'
 add('PROVINCE OF ONTARIO','header')
-add(i===3?(zero?'AFFIDAVIT OF NO INCOME':'AFFIDAVIT OF INCOME'):joint?'AFFIDAVIT OF COMMON-LAW STATUS':i===2?(single?'AFFIDAVIT OF SINGLE STATUS':'AFFIDAVIT OF MARITAL STATUS'):'AFFIDAVIT OF SOLE-SUPPORT PARENT STATUS','h2')
+add(i===4?'AFFIDAVIT OF OTHER FACTS':i===3?(zero?'AFFIDAVIT OF NO INCOME':'AFFIDAVIT OF INCOME'):joint?'AFFIDAVIT OF COMMON-LAW STATUS':i===2?(single?'AFFIDAVIT OF SINGLE STATUS':'AFFIDAVIT OF MARITAL STATUS'):'AFFIDAVIT OF SOLE-SUPPORT PARENT STATUS','h2')
 add('IN THE MATTER OF an application by '+v('name')+' to the Ontario Student Assistance Program (OSAP) for the '+v('year')+' study period at '+v('school')+', from '+dt('start')+' to '+dt('end')+'.').className='matter'
 let statements
-if(i===3){
+if(i===4){
+let subject=add('Re: '+v('subject'),'strong')
+subject.className='facts-subject'
+add('I, '+signer+', of '+v('city')+', in the Province of Ontario, '+(swear?'MAKE OATH AND SAY:':'SOLEMNLY AFFIRM AS FOLLOWS:'))
+statements=[
+(student?'I am the applicant for OSAP funding':'I am the '+v('role').toLowerCase()+' of '+v('name')+', the OSAP applicant')+', and I have personal knowledge of the facts in this affidavit.',
+finish('I live at '+v('address')),
+finish('I make this affidavit for submission to '+v('recipient')),
+finish(v('purpose')),
+...(raw('facts')?notes('facts').map(finish):['[…]']),
+...notes('records').map(finish),...notes('extra').map(finish),
+'I make this affidavit in support of '+(student?'my OSAP application':'the OSAP application of '+v('name'))+' and for no improper purpose.']
+}else if(i===3){
 let tax=v('tax')
 add('I, '+signer+', of '+v('city')+', in the Province of Ontario, '+(swear?'MAKE OATH AND SAY:':'SOLEMNLY AFFIRM AS FOLLOWS:'))
 statements=[
@@ -458,7 +480,7 @@ fact((joint?'We make':'I make')+' this affidavit in support of the application o
 }
 
 
-if(i===4||i>=7){fact('I make this '+(decl?'declaration':'affidavit')+' for submission to '+v('recipient'));fact(v('purpose'));notes('facts').forEach(fact);notes('records').forEach(fact)}
+if(i>=7){fact('I make this '+(decl?'declaration':'affidavit')+' for submission to '+v('recipient'));fact(v('purpose'));notes('facts').forEach(fact);notes('records').forEach(fact)}
 notes('extra').forEach(fact)
 if(decl)add('And I make this solemn declaration conscientiously believing it to be true, and knowing that it is of the same force and effect as if made under oath.','section')
 add((decl?'Declared':swear?'Sworn':'Affirmed')+' before me by '+signer+(joint?' and '+v('partner'):'')+(remote?' by live video in accordance with O. Reg. 431/20 under the Commissioners for Taking Affidavits Act on ____________________.\nSigner located at ______________________, Ontario.'+(joint?'\nPartner located at _____________________, Ontario.':'')+'\nCommissioner located at _____________________, Ontario.':' in person at ______________________, Ontario, on ____________________.')+'\n\n\n______________________________   '+(decl?'Declarant':joint?'Student':'Deponent')+' signature'+(joint?'\n\n\n______________________________   Partner signature':'')+'\n\n\n______________________________   Commissioner for taking affidavits\n\nPrinted name, authority and stamp','div')
@@ -471,9 +493,9 @@ rows.forEach((row,n)=>{
 row.querySelector('legend').textContent='Child '+(n+1);
 row.querySelector('button').hidden=rows.length===1;
 });
-el('pageRule').textContent=(i0===1||i0===2||i0===3)?'@media print{@page{size:letter;margin:18mm 20mm}body.ready #paper.sole.invitation{padding:0!important}}':'@media print{@page{size:letter;margin:0}}';
+el('pageRule').textContent=(i0===1||i0===2||i0===3||i0===4)?'@media print{@page{size:letter;margin:18mm 20mm}body.ready #paper.sole.invitation{padding:0!important}}':'@media print{@page{size:letter;margin:0}}';
 el('dateSummary').textContent='';
-p.classList.toggle('marital',i0===2||i0===3);p.classList.toggle('sole',i0===1||i0===2||i0===3);p.classList.toggle('joint',i0<=3);p.classList.add('invitation');if(i0===6)draftInvitation();else draft(i0,remote);
+p.classList.toggle('marital',i0===2||i0===3||i0===4);p.classList.toggle('sole',i0===1||i0===2||i0===3||i0===4);p.classList.toggle('joint',i0<=4);p.classList.add('invitation');if(i0===6)draftInvitation();else draft(i0,remote);
 let ok=[...f.querySelectorAll('[required]')].every(x=>x.validity.valid&&x.value.trim())&&![...f.querySelectorAll(':invalid')].length;
 document.body.classList.toggle('ready',ok);
 el('status').textContent=ok?'Ready to print':'Unsigned draft';
